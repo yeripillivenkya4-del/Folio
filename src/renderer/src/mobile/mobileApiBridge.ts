@@ -2218,6 +2218,62 @@ export function installMobileApiBridge(): void {
       } catch {
         return false
       }
+    },
+
+    generatePodcastEpisode: async (payload: { topic?: string; level?: string }) => {
+      const { accountId, language } = getScope(state)
+      const topic = (payload?.topic || '').trim() || 'Modern Culture & Ideas'
+      const level = payload?.level || 'B2'
+      const deckWords = scopedWords(state).slice(0, 4)
+      const w0 = deckWords[0] || { word: 'perspective', meaning: 'a particular attitude toward something' }
+      const w1 = deckWords[1] || { word: 'nuance', meaning: 'a subtle difference in meaning' }
+      const episode = {
+        id: Date.now(),
+        accountId,
+        language,
+        title: `${topic}: Dialogue & Vocab`,
+        topic,
+        level,
+        durationLabel: '~1 min',
+        targetWords: deckWords.map((w) => w.word),
+        lines: [
+          { speaker: 'Maya', voiceRole: 'host', text: `Welcome to Folio Micro-Cast! Today we're discussing "${topic}".`, targetWordsUsed: [] },
+          { speaker: 'Liam', voiceRole: 'guest', text: `What stands out about ${topic} is how a single ${w0.word} can reshape our view.`, targetWordsUsed: [w0.word] },
+          { speaker: 'Maya', voiceRole: 'host', text: `Exactly — "${w0.word}" means ${w0.meaning}. Notice that subtle ${w1.word} too!`, targetWordsUsed: [w0.word, w1.word] }
+        ],
+        questions: [
+          {
+            question: `What does "${w0.word}" refer to in this episode?`,
+            options: [w0.meaning, 'A musical instrument', 'A grammar rule', 'A landmark'],
+            correctIndex: 0,
+            explanation: `Maya explains that "${w0.word}" means "${w0.meaning}".`
+          }
+        ],
+        aiGenerated: false,
+        createdAt: new Date().toISOString()
+      }
+      const key = 'lexilearn_podcast_episodes_v1'
+      const prev = JSON.parse(localStorage.getItem(key) || '[]') as any[]
+      localStorage.setItem(key, JSON.stringify([episode, ...prev].slice(0, 30)))
+      return episode
+    },
+    listPodcastEpisodes: async () => {
+      const { accountId, language } = getScope(state)
+      try {
+        const all = JSON.parse(localStorage.getItem('lexilearn_podcast_episodes_v1') || '[]') as any[]
+        return all.filter((e) => e.accountId === accountId && e.language === language)
+      } catch {
+        return []
+      }
+    },
+    deletePodcastEpisode: async (id: number) => {
+      try {
+        const all = JSON.parse(localStorage.getItem('lexilearn_podcast_episodes_v1') || '[]') as any[]
+        localStorage.setItem('lexilearn_podcast_episodes_v1', JSON.stringify(all.filter((e) => e.id !== id)))
+        return true
+      } catch {
+        return false
+      }
     }
   }
 

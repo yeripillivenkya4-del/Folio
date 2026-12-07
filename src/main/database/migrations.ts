@@ -550,6 +550,21 @@ export function runMigrations(): void {
       updated_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
     CREATE INDEX IF NOT EXISTS idx_visual_thoughts_scope ON visual_thoughts(account_id, language, updated_at DESC);
+    CREATE TABLE IF NOT EXISTS podcast_episodes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      account_id INTEGER NOT NULL DEFAULT 1,
+      language TEXT NOT NULL DEFAULT 'en',
+      title TEXT NOT NULL,
+      topic TEXT NOT NULL DEFAULT '',
+      level TEXT NOT NULL DEFAULT 'B2',
+      duration_label TEXT NOT NULL DEFAULT '~2 min',
+      lines_json TEXT NOT NULL DEFAULT '[]',
+      target_words_json TEXT NOT NULL DEFAULT '[]',
+      questions_json TEXT NOT NULL DEFAULT '[]',
+      ai_generated INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_podcast_scope ON podcast_episodes(account_id, language, id DESC);
     CREATE INDEX IF NOT EXISTS idx_progress_word_due ON progress(word_id, due_date);
     CREATE INDEX IF NOT EXISTS idx_review_log_word_date ON review_log(word_id, reviewed_at);
   `)

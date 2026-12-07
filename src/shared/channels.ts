@@ -172,5 +172,10 @@ export const CH = {
   VISUAL_ANALYZE_THOUGHTS: 'visual:analyze-thoughts',
   VISUAL_LIST_ENTRIES: 'visual:list-entries',
   VISUAL_SAVE_ENTRY: 'visual:save-entry',
-  VISUAL_DELETE_ENTRY: 'visual:delete-entry'
+  VISUAL_DELETE_ENTRY: 'visual:delete-entry',
+
+  // Adaptive AI Micro-Podcast & Listening Lab
+  PODCAST_GENERATE: 'podcast:generate',
+  PODCAST_LIST: 'podcast:list',
+  PODCAST_DELETE: 'podcast:delete'
 } as const

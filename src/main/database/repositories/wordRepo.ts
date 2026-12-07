@@ -1,7 +1,7 @@
 import { getDb } from '../connection'
 import { getActiveScope } from './accountRepo'
 import { Word, PackSummary, CustomFolder, ChapterSummary, RootEntry } from '../../../shared/types'
-import { decomposeEtymologyRoots } from '../../services/rootDecomposerService'
+import { decomposeEtymologyRoots, estimateCefrLevel } from '../../services/rootDecomposerService'
 
 export function searchWords(query = '', level?: string, status?: string, pack?: string, chapter?: string): Word[] {
   const db = getDb()
@@ -224,7 +224,7 @@ export function addWord(data: Partial<Word>): Word {
     meaning: data.meaning || '',
     translation: data.translation || '',
     example: data.example || '',
-    level: data.level || 'A1',
+    level: data.level?.trim() || estimateCefrLevel(wordName),
     pack: resolvedPack,
     chapter: chapterName,
     roots: (data.roots || '').trim(),

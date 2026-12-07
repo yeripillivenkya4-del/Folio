@@ -4,6 +4,7 @@ import { registerStatsHandlers } from './statsHandlers'
 import { registerSettingsHandlers } from './settingsHandlers'
 import { registerUpdaterHandlers } from './updaterHandlers'
 import { registerVisualHandlers } from './visualHandlers'
+import { registerPodcastHandlers } from './podcastHandlers'
 
 export function registerIpcHandlers(): void {
   registerWordHandlers()
@@ -12,4 +13,5 @@ export function registerIpcHandlers(): void {
   registerSettingsHandlers()
   registerUpdaterHandlers()
   registerVisualHandlers()
+  registerPodcastHandlers()
 }

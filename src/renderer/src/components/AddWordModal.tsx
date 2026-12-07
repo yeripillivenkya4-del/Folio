@@ -33,6 +33,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
   const [translation, setTranslation] = useState('')
   const [example, setExample] = useState('')
   const [level, setLevel] = useState('A1')
+  const [levelManual, setLevelManual] = useState(false)
   const [chapter, setChapter] = useState('')
   const [pack, setPack] = useState('')
   const [roots, setRoots] = useState('')
@@ -69,6 +70,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       setTranslationManual(Boolean(initialData.translation?.trim()))
       setExample(initialData.example || '')
       setLevel(initialData.level || 'A1')
+      setLevelManual(true)
       setChapter(initialData.chapter || '')
       setPack(initialData.pack || '')
       setPackManual(Boolean(initialData.pack?.trim() && initialData.pack !== 'Custom' && initialData.pack !== 'General'))
@@ -83,6 +85,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
       setTranslationManual(false)
       setExample('')
       setLevel('A1')
+      setLevelManual(false)
       setChapter(defaultChapter || '')
       setPack('')
       setPackManual(false)
@@ -189,7 +192,10 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
           }
           if (result.translation) setTranslation(result.translation)
           if (result.synonyms && !relatedWords.trim()) setRelatedWords(result.synonyms)
-          if (result.level) setLevel(result.level)
+          if (result.level) {
+            setLevel(result.level)
+            setLevelManual(true)
+          }
           if (result.roots) {
             setRoots(result.roots)
             // Parse tokens for chips
@@ -237,7 +243,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
         meaning: meaning.trim(),
         translation: translation.trim(),
         example: example.trim(),
-        level,
+        level: levelManual ? level : '',
         chapter: chapter.trim(),
         pack: pack.trim() || undefined,
         roots: roots.trim(),
@@ -351,11 +357,14 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
 
               <div className="sm:col-span-2">
                 <label className="block text-[10px] font-mono font-semibold text-ink-muted uppercase tracking-widest mb-1.5">
-                  Level
+                  Level {!levelManual && !initialData && <span className="text-accent normal-case">(auto)</span>}
                 </label>
                 <select
                   value={level}
-                  onChange={(e) => setLevel(e.target.value)}
+                  onChange={(e) => {
+                    setLevel(e.target.value)
+                    setLevelManual(true)
+                  }}
                   className="w-full h-9 bg-bg-alt border border-line rounded-lg px-2.5 text-xs font-mono text-ink focus:outline-none focus:border-ink/50 transition-colors cursor-pointer"
                 >
                   {CEFR_LEVELS.filter(l => l !== 'ALL').map((lvl) => (

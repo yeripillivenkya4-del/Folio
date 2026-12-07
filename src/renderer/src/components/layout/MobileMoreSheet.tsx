@@ -18,7 +18,8 @@ import {
   Trophy,
   Settings,
   Repeat,
-  ImagePlus
+  ImagePlus,
+  Headphones
 } from 'lucide-react'
 import { useWordStore } from '../../store/useWordStore'
 import { useStatsStore } from '../../store/useStatsStore'
@@ -71,6 +72,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({ isOpen, onClos
     { to: '/grammar', label: 'Grammar', icon: TableProperties, subtitle: 'Rules & drills' },
     { to: '/reader', label: 'Reading', icon: BookOpen, subtitle: 'Articles' },
     { to: '/visual-studio', label: 'Visual Studio', icon: ImagePlus, subtitle: 'AI & Web images' },
+    { to: '/podcast', label: 'Podcast Lab', icon: Headphones, subtitle: 'Audio dialogues' },
     { to: '/stories', label: 'Stories', icon: BookOpenText, subtitle: 'In context' },
     { to: '/chapters', label: 'Chapters', icon: BookMarked, subtitle: 'Book study' },
     { to: '/packs', label: 'Packs', icon: FolderKanban, subtitle: 'Word sets' }

@@ -653,3 +653,37 @@ export interface VisualThoughtEntry {
   createdAt: string
   updatedAt: string
 }
+
+// ==========================================
+// Adaptive AI Micro-Podcast & Listening Lab
+// ==========================================
+
+export interface PodcastLine {
+  speaker: string
+  voiceRole: 'host' | 'guest'
+  text: string
+  translation?: string
+  targetWordsUsed: string[]
+}
+
+export interface PodcastQuestion {
+  question: string
+  options: string[]
+  correctIndex: number
+  explanation: string
+}
+
+export interface PodcastEpisode {
+  id: number
+  accountId: number
+  language: string
+  title: string
+  topic: string
+  level: string
+  durationLabel: string
+  lines: PodcastLine[]
+  targetWords: string[]
+  questions: PodcastQuestion[]
+  aiGenerated: boolean
+  createdAt: string
+}

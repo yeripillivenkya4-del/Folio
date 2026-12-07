@@ -4,7 +4,7 @@ import { getTodayNewWords, getDueReviews } from '../services/dailyWordService'
 import { generateLiveTopicPack } from '../services/topicPackService'
 import * as wordRepo from '../database/repositories/wordRepo'
 import { lookupWord, translateToNativeLanguage } from '../services/dictionaryService'
-import { decomposeEtymologyRoots } from '../services/rootDecomposerService'
+import { decomposeEtymologyRoots, estimateCefrLevel } from '../services/rootDecomposerService'
 import { generateQuiz } from '../services/quizService'
 import {
   generateContextStory,
@@ -62,22 +62,38 @@ export function registerWordHandlers(): void {
   })
 
   ipcMain.handle(CH.WORDS_ADD, async (_event, wordData: Partial<Word>) => {
-    let payload = wordData
-    if (!payload.translation?.trim() && payload.word?.trim()) {
-      const autoTranslation = await translateToNativeLanguage(payload.word.trim()).catch(() => '')
-      if (autoTranslation) {
-        payload = { ...payload, translation: autoTranslation }
+    let payload = { ...wordData }
+    const cleanWord = payload.word?.trim() || ''
+    if (cleanWord) {
+      if (!payload.translation?.trim()) {
+        const autoTranslation = await translateToNativeLanguage(cleanWord).catch(() => '')
+        if (autoTranslation) payload.translation = autoTranslation
+      }
+      if (!payload.roots?.trim()) {
+        const rootData = await decomposeEtymologyRoots(cleanWord).catch(() => null)
+        if (rootData?.rootsString) payload.roots = rootData.rootsString
+      }
+      if (!payload.level?.trim()) {
+        payload.level = estimateCefrLevel(cleanWord)
       }
     }
     return wordRepo.addWord(payload)
   })
 
   ipcMain.handle(CH.WORDS_UPDATE, async (_event, wordData: Partial<Word> & { id: number }) => {
-    let payload = wordData
-    if (payload.translation !== undefined && !payload.translation.trim() && payload.word?.trim()) {
-      const autoTranslation = await translateToNativeLanguage(payload.word.trim()).catch(() => '')
-      if (autoTranslation) {
-        payload = { ...payload, translation: autoTranslation }
+    let payload = { ...wordData }
+    const cleanWord = payload.word?.trim() || ''
+    if (cleanWord) {
+      if (payload.translation !== undefined && !payload.translation.trim()) {
+        const autoTranslation = await translateToNativeLanguage(cleanWord).catch(() => '')
+        if (autoTranslation) payload.translation = autoTranslation
+      }
+      if (payload.roots !== undefined && !payload.roots.trim()) {
+        const rootData = await decomposeEtymologyRoots(cleanWord).catch(() => null)
+        if (rootData?.rootsString) payload.roots = rootData.rootsString
+      }
+      if (payload.level !== undefined && !payload.level.trim()) {
+        payload.level = estimateCefrLevel(cleanWord)
       }
     }
     return wordRepo.updateWord(payload)

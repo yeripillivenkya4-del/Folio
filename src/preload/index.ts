@@ -274,7 +274,13 @@ const api = {
   }) => ipcRenderer.invoke(CH.VISUAL_ANALYZE_THOUGHTS, payload),
   listVisualEntries: () => ipcRenderer.invoke(CH.VISUAL_LIST_ENTRIES),
   saveVisualEntry: (payload: any) => ipcRenderer.invoke(CH.VISUAL_SAVE_ENTRY, payload),
-  deleteVisualEntry: (id: number) => ipcRenderer.invoke(CH.VISUAL_DELETE_ENTRY, id)
+  deleteVisualEntry: (id: number) => ipcRenderer.invoke(CH.VISUAL_DELETE_ENTRY, id),
+
+  // Adaptive AI Micro-Podcast & Listening Lab
+  generatePodcastEpisode: (payload: { topic?: string; level?: string; useDueWords?: boolean }) =>
+    ipcRenderer.invoke(CH.PODCAST_GENERATE, payload),
+  listPodcastEpisodes: () => ipcRenderer.invoke(CH.PODCAST_LIST),
+  deletePodcastEpisode: (id: number) => ipcRenderer.invoke(CH.PODCAST_DELETE, id)
 }
 
 // Doodle-Desk compatible electronAPI interface
