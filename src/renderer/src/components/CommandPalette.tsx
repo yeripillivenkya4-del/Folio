@@ -15,7 +15,8 @@ import {
   Command,
   BookOpenText,
   FolderKanban,
-  BookOpen
+  BookOpen,
+  ImagePlus
 } from 'lucide-react'
 import { Word } from '../../../shared/types'
 import { useSpeech } from '../hooks/useSpeech'
@@ -31,6 +32,7 @@ const ROUTES = [
   { to: '/review', label: 'Spaced Review', section: 'Navigation', icon: Repeat, shortcut: 'G R' },
   { to: '/quiz', label: 'Quiz Arena & Speed Match', section: 'Navigation', icon: BrainCircuit, shortcut: 'G Q' },
   { to: '/stories', label: 'Context Stories', section: 'Navigation', icon: BookOpenText, shortcut: 'G C' },
+  { to: '/visual-studio', label: 'Visual Thought Studio', section: 'Navigation', icon: ImagePlus, shortcut: 'G V' },
   { to: '/chapters', label: 'Book Chapters & Roots', section: 'Navigation', icon: BookOpen, shortcut: 'G B' },
   { to: '/packs', label: 'Word Packs & Folders', section: 'Navigation', icon: FolderKanban, shortcut: 'G P' },
   { to: '/library', label: 'Word Library', section: 'Navigation', icon: Library, shortcut: 'G L' },

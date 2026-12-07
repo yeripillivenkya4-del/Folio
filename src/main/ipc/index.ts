@@ -3,6 +3,7 @@ import { registerReviewHandlers } from './reviewHandlers'
 import { registerStatsHandlers } from './statsHandlers'
 import { registerSettingsHandlers } from './settingsHandlers'
 import { registerUpdaterHandlers } from './updaterHandlers'
+import { registerVisualHandlers } from './visualHandlers'
 
 export function registerIpcHandlers(): void {
   registerWordHandlers()
@@ -10,4 +11,5 @@ export function registerIpcHandlers(): void {
   registerStatsHandlers()
   registerSettingsHandlers()
   registerUpdaterHandlers()
+  registerVisualHandlers()
 }

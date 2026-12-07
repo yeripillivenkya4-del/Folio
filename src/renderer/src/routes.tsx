@@ -26,6 +26,7 @@ const AiTutor = lazyNamed(() => import('./pages/AiTutor'), 'AiTutor')
 const ReadingLab = lazyNamed(() => import('./pages/ReadingLab'), 'ReadingLab')
 const FloatingWidget = lazyNamed(() => import('./pages/FloatingWidget'), 'FloatingWidget')
 const QuickCapture = lazyNamed(() => import('./pages/QuickCapture'), 'QuickCapture')
+const VisualStudio = lazyNamed(() => import('./pages/VisualStudio'), 'VisualStudio')
 
 const PageFallback: React.FC = () => (
   <div className="flex items-center justify-center h-full min-h-[240px] text-ink-muted text-xs font-mono">
@@ -59,6 +60,7 @@ export const router = createHashRouter([
       { path: 'tutor', element: withSuspense(<AiTutor />), errorElement: <RouteErrorBoundary /> },
       { path: 'grammar', element: withSuspense(<GrammarLab />), errorElement: <RouteErrorBoundary /> },
       { path: 'reader', element: withSuspense(<ReadingLab />), errorElement: <RouteErrorBoundary /> },
+      { path: 'visual-studio', element: withSuspense(<VisualStudio />), errorElement: <RouteErrorBoundary /> },
       { path: 'stories', element: withSuspense(<Stories />), errorElement: <RouteErrorBoundary /> },
       { path: 'packs', element: withSuspense(<Packs />), errorElement: <RouteErrorBoundary /> },
       { path: 'chapters', element: withSuspense(<Chapters />), errorElement: <RouteErrorBoundary /> },

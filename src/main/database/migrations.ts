@@ -530,4 +530,32 @@ export function runMigrations(): void {
   } catch {
     // Ignore
   }
+
+  // Visual Thought Studio table + query planner optimization
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS visual_thoughts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      account_id INTEGER NOT NULL DEFAULT 1,
+      language TEXT NOT NULL DEFAULT 'en',
+      title TEXT NOT NULL DEFAULT '',
+      prompt TEXT NOT NULL DEFAULT '',
+      source_type TEXT NOT NULL DEFAULT 'ai',
+      image_url TEXT NOT NULL,
+      image_style TEXT NOT NULL DEFAULT 'cinematic',
+      thoughts TEXT NOT NULL DEFAULT '',
+      used_words_json TEXT NOT NULL DEFAULT '[]',
+      ai_feedback_json TEXT DEFAULT '',
+      word_count INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_visual_thoughts_scope ON visual_thoughts(account_id, language, updated_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_progress_word_due ON progress(word_id, due_date);
+    CREATE INDEX IF NOT EXISTS idx_review_log_word_date ON review_log(word_id, reviewed_at);
+  `)
+  try {
+    db.pragma('optimize')
+  } catch {
+    // Ignore
+  }
 }

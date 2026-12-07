@@ -609,3 +609,47 @@ export interface LocalSyncServerStatus {
   lastSyncAt?: string
   lastPeer?: string
 }
+
+// ==========================================
+// Visual Thought Studio (AI & Web Images + Reflection)
+// ==========================================
+
+export type VisualImageSourceType = 'ai' | 'web' | 'url' | 'upload'
+
+export interface VisualImageResult {
+  id: string
+  url: string
+  thumbnailUrl?: string
+  title: string
+  sourceType: VisualImageSourceType
+  attribution?: string
+  prompt?: string
+  style?: string
+}
+
+export interface VisualThoughtCritique {
+  score: number
+  cefrEstimate: string
+  strengths: string[]
+  suggestions: string[]
+  upgradedVocabulary: Array<{ original: string; upgrade: string; meaning: string }>
+  revisedExcerpt?: string
+  aiGenerated: boolean
+}
+
+export interface VisualThoughtEntry {
+  id: number
+  accountId: number
+  language: string
+  title: string
+  prompt: string
+  sourceType: VisualImageSourceType
+  imageUrl: string
+  imageStyle: string
+  thoughts: string
+  usedWords: string[]
+  aiFeedback?: VisualThoughtCritique | null
+  wordCount: number
+  createdAt: string
+  updatedAt: string
+}

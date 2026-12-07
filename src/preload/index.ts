@@ -260,7 +260,21 @@ const api = {
     ipcRenderer.on(CH.UPDATER_STATUS_EVENT, handler)
     return () => ipcRenderer.removeListener(CH.UPDATER_STATUS_EVENT, handler)
   },
-  openExternal: (url: string) => shell.openExternal(url)
+  openExternal: (url: string) => shell.openExternal(url),
+
+  // Visual Thought Studio
+  generateVisualImage: (payload: { prompt: string; style?: string }) =>
+    ipcRenderer.invoke(CH.VISUAL_GENERATE_IMAGE, payload),
+  searchWebImages: (query: string) => ipcRenderer.invoke(CH.VISUAL_SEARCH_IMAGES, query),
+  analyzeVisualThoughts: (payload: {
+    imageTitle: string
+    prompt?: string
+    thoughts: string
+    targetWords?: string[]
+  }) => ipcRenderer.invoke(CH.VISUAL_ANALYZE_THOUGHTS, payload),
+  listVisualEntries: () => ipcRenderer.invoke(CH.VISUAL_LIST_ENTRIES),
+  saveVisualEntry: (payload: any) => ipcRenderer.invoke(CH.VISUAL_SAVE_ENTRY, payload),
+  deleteVisualEntry: (id: number) => ipcRenderer.invoke(CH.VISUAL_DELETE_ENTRY, id)
 }
 
 // Doodle-Desk compatible electronAPI interface

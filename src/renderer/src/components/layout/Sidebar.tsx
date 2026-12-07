@@ -21,7 +21,8 @@ import {
   Check,
   MessageSquare,
   TableProperties,
-  BookMarked
+  BookMarked,
+  ImagePlus
 } from 'lucide-react'
 import { useWordStore } from '../../store/useWordStore'
 import { useStatsStore } from '../../store/useStatsStore'
@@ -131,6 +132,7 @@ export const Sidebar: React.FC<SidebarProps> = () => {
         { to: '/tutor', label: 'AI Tutor', icon: MessageSquare },
         { to: '/grammar', label: 'Grammar Lab', icon: TableProperties },
         { to: '/reader', label: 'Reading Lab', icon: BookMarked },
+        { to: '/visual-studio', label: 'Visual Studio', icon: ImagePlus },
         { to: '/stories', label: 'Context Stories', icon: BookOpenText },
         { to: '/chapters', label: 'Book Chapters', icon: BookOpen },
         { to: '/packs', label: 'Packs & Folders', icon: FolderKanban },

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react'
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Capacitor } from '@capacitor/core'
 import { App as CapApp } from '@capacitor/app'
@@ -33,21 +33,26 @@ export const App: React.FC = () => {
   const { loadDueReviews } = useWordStore()
   const [commandOpen, setCommandOpen] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const lastSyncRef = useRef<number>(0)
 
   useEffect(() => {
     loadSettings()
-    loadStats()
-    loadDueReviews()
   }, [])
 
-  // Keep stats & due counts synchronized across page transitions and window focus
+  // Keep stats & due counts synchronized across page transitions (throttled to avoid redundant IPC)
   useEffect(() => {
+    const now = Date.now()
+    if (now - lastSyncRef.current < 2500) return
+    lastSyncRef.current = now
     loadStats()
     loadDueReviews()
   }, [location.pathname])
 
   useEffect(() => {
     const syncOnFocus = () => {
+      const now = Date.now()
+      if (now - lastSyncRef.current < 15000) return
+      lastSyncRef.current = now
       loadStats()
       loadDueReviews()
     }

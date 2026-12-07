@@ -17,7 +17,8 @@ import {
   BarChart3,
   Trophy,
   Settings,
-  Repeat
+  Repeat,
+  ImagePlus
 } from 'lucide-react'
 import { useWordStore } from '../../store/useWordStore'
 import { useStatsStore } from '../../store/useStatsStore'
@@ -69,6 +70,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({ isOpen, onClos
     { to: '/tutor', label: 'AI Tutor', icon: MessageSquare, subtitle: 'Chat & coach' },
     { to: '/grammar', label: 'Grammar', icon: TableProperties, subtitle: 'Rules & drills' },
     { to: '/reader', label: 'Reading', icon: BookOpen, subtitle: 'Articles' },
+    { to: '/visual-studio', label: 'Visual Studio', icon: ImagePlus, subtitle: 'AI & Web images' },
     { to: '/stories', label: 'Stories', icon: BookOpenText, subtitle: 'In context' },
     { to: '/chapters', label: 'Chapters', icon: BookMarked, subtitle: 'Book study' },
     { to: '/packs', label: 'Packs', icon: FolderKanban, subtitle: 'Word sets' }

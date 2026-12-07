@@ -2113,7 +2113,112 @@ export function installMobileApiBridge(): void {
     getUpdateStatus: async () => ({ status: 'idle' as const }),
     quitAndInstall: async () => {},
     onUpdaterStatus: () => () => {},
-    openExternal: (url: string) => window.open(url, '_blank')
+    openExternal: (url: string) => window.open(url, '_blank'),
+
+    generateVisualImage: async (payload: { prompt: string; style?: string }) => {
+      const prompt = (payload.prompt || '').trim() || 'Quiet atmospheric landscape'
+      const style = payload.style || 'cinematic'
+      const seed = Math.floor(Math.random() * 1_000_000)
+      const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(`${prompt}, ${style}`)}?width=960&height=540&nologo=true&seed=${seed}`
+      return {
+        id: `ai-${seed}`,
+        url,
+        title: prompt,
+        sourceType: 'ai' as const,
+        attribution: `AI Generated (${style})`,
+        prompt,
+        style
+      }
+    },
+    searchWebImages: async (query: string) => {
+      const q = (query || '').trim() || 'architecture light shadow'
+      try {
+        const res = await fetch(
+          `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q)}&gsrlimit=8&prop=imageinfo&iiprop=url|mime&iiurlwidth=960&format=json&origin=*`
+        )
+        const json = await res.json()
+        const pages = Object.values(json?.query?.pages || {}) as any[]
+        return pages
+          .filter((p) => p.imageinfo?.[0]?.thumburl || p.imageinfo?.[0]?.url)
+          .map((p) => ({
+            id: `wiki-${p.pageid}`,
+            url: p.imageinfo[0].thumburl || p.imageinfo[0].url,
+            thumbnailUrl: p.imageinfo[0].thumburl || p.imageinfo[0].url,
+            title: String(p.title || q).replace(/^File:/i, '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '),
+            sourceType: 'web' as const,
+            attribution: 'Wikimedia Commons',
+            prompt: q
+          }))
+      } catch {
+        return []
+      }
+    },
+    analyzeVisualThoughts: async (payload: { imageTitle: string; thoughts: string; targetWords?: string[] }) => {
+      const words = (payload.thoughts || '').trim().split(/\s+/).filter(Boolean)
+      const used = (payload.targetWords || []).filter((w) =>
+        new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(payload.thoughts || '')
+      ).length
+      const score = Math.min(96, Math.max(50, Math.round(48 + Math.min(28, words.length * 0.5) + used * 6)))
+      return {
+        score,
+        cefrEstimate: score >= 85 ? 'C1' : score >= 72 ? 'B2' : 'B1',
+        strengths: [`Captured ${words.length} words of visual reflection.`, used > 0 ? `Used ${used} deck word(s).` : 'Clear descriptive focus.'],
+        suggestions: words.length < 35 ? ['Add sensory details about light, mood, or motion.'] : ['Experiment with a metaphor to deepen imagery.'],
+        upgradedVocabulary: [],
+        aiGenerated: false
+      }
+    },
+    listVisualEntries: async () => {
+      const { accountId, language } = getScope(state)
+      try {
+        const all = JSON.parse(localStorage.getItem('lexilearn_visual_thoughts_v1') || '[]') as any[]
+        return all.filter((e) => e.accountId === accountId && e.language === language)
+      } catch {
+        return []
+      }
+    },
+    saveVisualEntry: async (payload: any) => {
+      const { accountId, language } = getScope(state)
+      const all = JSON.parse(localStorage.getItem('lexilearn_visual_thoughts_v1') || '[]') as any[]
+      const wordCount = (payload.thoughts || '').trim().split(/\s+/).filter(Boolean).length
+      const now = new Date().toISOString()
+      if (payload.id) {
+        const idx = all.findIndex((e) => e.id === payload.id)
+        if (idx >= 0) {
+          all[idx] = { ...all[idx], ...payload, wordCount, updatedAt: now }
+          localStorage.setItem('lexilearn_visual_thoughts_v1', JSON.stringify(all))
+          return all[idx]
+        }
+      }
+      const created = {
+        id: Date.now(),
+        accountId,
+        language,
+        title: payload.title || 'Visual Reflection',
+        prompt: payload.prompt || '',
+        sourceType: payload.sourceType || 'ai',
+        imageUrl: payload.imageUrl,
+        imageStyle: payload.imageStyle || 'cinematic',
+        thoughts: payload.thoughts || '',
+        usedWords: payload.usedWords || [],
+        aiFeedback: payload.aiFeedback || null,
+        wordCount,
+        createdAt: now,
+        updatedAt: now
+      }
+      all.unshift(created)
+      localStorage.setItem('lexilearn_visual_thoughts_v1', JSON.stringify(all.slice(0, 60)))
+      return created
+    },
+    deleteVisualEntry: async (id: number) => {
+      try {
+        const all = JSON.parse(localStorage.getItem('lexilearn_visual_thoughts_v1') || '[]') as any[]
+        localStorage.setItem('lexilearn_visual_thoughts_v1', JSON.stringify(all.filter((e) => e.id !== id)))
+        return true
+      } catch {
+        return false
+      }
+    }
   }
 
   ;(window as any).api = mobileApi

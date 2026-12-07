@@ -164,5 +164,13 @@ export const CH = {
   TTS_SYNTHESIZE: 'tts:synthesize',
   UPDATER_GET_STATUS: 'updater:get-status',
   UPDATER_QUIT_AND_INSTALL: 'updater:quit-and-install',
-  UPDATER_STATUS_EVENT: 'updater:status'
+  UPDATER_STATUS_EVENT: 'updater:status',
+
+  // Visual Thought Studio
+  VISUAL_GENERATE_IMAGE: 'visual:generate-image',
+  VISUAL_SEARCH_IMAGES: 'visual:search-images',
+  VISUAL_ANALYZE_THOUGHTS: 'visual:analyze-thoughts',
+  VISUAL_LIST_ENTRIES: 'visual:list-entries',
+  VISUAL_SAVE_ENTRY: 'visual:save-entry',
+  VISUAL_DELETE_ENTRY: 'visual:delete-entry'
 } as const
