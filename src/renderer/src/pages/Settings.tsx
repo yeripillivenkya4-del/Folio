@@ -1274,7 +1274,7 @@ export const Settings: React.FC = () => {
               onClick={() => {
                 const openFn = window.electronAPI?.openExternal || window.api?.openExternal
                 if (openFn) {
-                  openFn('https://github.com/yvvsatyanarayana-dev/LexiLearn/releases')
+                  openFn('https://github.com/yeripillivenkya4-del/Folio/releases')
                 }
               }}
               className="px-4 py-2 rounded-lg border border-line text-ink text-xs font-medium hover:bg-bg-alt transition-colors flex items-center gap-2"

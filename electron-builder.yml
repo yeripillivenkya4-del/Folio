@@ -57,6 +57,6 @@ nsis:
   installerHeader: resources/installerHeader.bmp
 publish:
   provider: github
-  owner: yvvsatyanarayana-dev
-  repo: lexi-learn
+  owner: yeripillivenkya4-del
+  repo: Folio
   releaseType: release
