@@ -1,0 +1,16 @@
+node_modules
+out
+dist
+dist-mobile
+android/.gradle
+android/app/build
+android/build
+android/captures
+android/local.properties
+*.apk
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+Thumbs.db
+.remember

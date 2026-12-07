@@ -1,0 +1,85 @@
+:root {
+  /* ── Editorial Alabaster & Refined Olive (Light) ── */
+  --bg: #FAF8F5;
+  --bg-alt: #F2F0EC;
+  --surface: #FFFFFF;
+  --surface-raised: #FFFFFF;
+  --border: #E6E3DC;
+
+  --text: #171917;
+  --text-2: #4E524D;
+  --text-muted: #7A7E78;
+
+  --accent: #354322;
+  --accent-hover: #273218;
+  --accent-contrast: #FBF9F4;
+  --gold: #B97A24;
+  --secondary: #43542B;
+  --info: #3B6B80;
+
+  --again: #C93B3B;
+  --hard: #B97A24;
+  --good: #354322;
+  --easy: #3B6B80;
+
+  --shadow-sm: 0 1px 2px rgba(23, 25, 23, 0.04), 0 1px 3px rgba(23, 25, 23, 0.03);
+  --shadow-md: 0 8px 24px rgba(23, 25, 23, 0.07);
+  --shadow-lg: 0 20px 48px rgba(23, 25, 23, 0.12);
+  --ring: 0 0 0 3px rgba(53, 67, 34, 0.22);
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+
+  --glass-surface: rgba(255, 255, 255, 0.86);
+  --glass-surface-raised: rgba(255, 255, 255, 0.96);
+  --glass-border: rgba(23, 25, 23, 0.08);
+  --glass-border-light: rgba(255, 255, 255, 0.80);
+  --rim-highlight: rgba(255, 255, 255, 0.95);
+  --dot-color: rgba(23, 25, 23, 0.05);
+}
+
+[data-theme='dark'] {
+  /* ── Carbon Obsidian & Sage Olive (Dark) ── */
+  --bg: #0C0E0D;
+  --bg-alt: #131614;
+  --surface: #191C1A;
+  --surface-raised: #212522;
+  --border: #292E2B;
+
+  --text: #F2F4F2;
+  --text-2: #B4B9B4;
+  --text-muted: #7F857F;
+
+  --accent: #556639;
+  --accent-hover: #657944;
+  --accent-contrast: #F7F5EE;
+  --gold: #E0A94F;
+  --secondary: #687D47;
+  --info: #7AA7BD;
+
+  --again: #E06C6C;
+  --hard: #E0A94F;
+  --good: #687D47;
+  --easy: #7AA7BD;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.42);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.52);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.70);
+  --ring: 0 0 0 3px rgba(85, 102, 57, 0.30);
+
+  --glass-surface: rgba(25, 28, 26, 0.86);
+  --glass-surface-raised: rgba(33, 37, 34, 0.95);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-border-light: rgba(255, 255, 255, 0.07);
+  --rim-highlight: rgba(255, 255, 255, 0.06);
+  --dot-color: rgba(242, 244, 242, 0.05);
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

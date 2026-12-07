@@ -1,0 +1,62 @@
+appId: com.lexilearn.app
+productName: Folio
+compression: maximum
+electronLanguages:
+  - en-US
+directories:
+  buildResources: resources
+  output: dist
+npmRebuild: false
+files:
+  - out/**/*
+  - resources/**/*
+  - data/**/*
+  - package.json
+  - "!node_modules/@capacitor/**"
+  - "!node_modules/recharts/**"
+  - "!node_modules/react/**"
+  - "!node_modules/react-dom/**"
+  - "!node_modules/react-router/**"
+  - "!node_modules/react-router-dom/**"
+  - "!node_modules/lucide-react/**"
+  - "!node_modules/zustand/**"
+  - "!node_modules/canvas-confetti/**"
+  - "!node_modules/clsx/**"
+  - "!node_modules/tailwind-merge/**"
+  - "!**/*.map"
+  - "!**/test/**"
+  - "!**/tests/**"
+  - "!**/docs/**"
+asarUnpack:
+  - resources/**
+  - node_modules/better-sqlite3/**
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: resources/icon.ico
+  artifactName: "${productName}-Setup-${version}.${ext}"
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  menuCategory: Folio
+  shortcutName: Folio
+  uninstallDisplayName: "Folio — Vocabulary & Language Studio"
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false
+  installerIcon: resources/icon.ico
+  uninstallerIcon: resources/icon.ico
+  installerHeaderIcon: resources/icon.ico
+  installerSidebar: resources/installerSidebar.bmp
+  uninstallerSidebar: resources/installerSidebar.bmp
+  installerHeader: resources/installerHeader.bmp
+publish:
+  provider: github
+  owner: yvvsatyanarayana-dev
+  repo: lexi-learn
+  releaseType: release

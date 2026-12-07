@@ -1,0 +1,202 @@
+@import './theme.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* 3D Flip Card System with physical depth */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Window Dragging support for Frameless Electron */
+.drag-region {
+  -webkit-app-region: drag;
+}
+
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* Bento Instrument Surface System */
+.bento-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--rim-highlight), var(--shadow-sm);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.bento-card-interactive:hover,
+.bento-card-hover:hover {
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  box-shadow: inset 0 1px 0 var(--rim-highlight), var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+/* Heatmap & Mastery Pipeline intensity levels (works with hex CSS vars in Tailwind v3) */
+.heat-0 {
+  background: var(--bg-alt);
+  border-color: color-mix(in srgb, var(--border) 80%, transparent);
+}
+.heat-1 {
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+}
+.heat-2 {
+  background: color-mix(in srgb, var(--accent) 65%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 75%, transparent);
+}
+.heat-3 {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.pipe-mastered {
+  background: var(--accent);
+}
+.pipe-review {
+  background: color-mix(in srgb, var(--accent) 65%, transparent);
+}
+.pipe-learning {
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.bg-dot-grid {
+  background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.kbd-cap {
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 -1px 0 var(--border);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Native Mobile / Touch Polish */
+html, body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+button, a, [role="button"] {
+  touch-action: manipulation;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Crisp semantic badge & pastel-text contrast in Light ("Studio White") theme */
+:root:not([data-theme='dark']) .text-amber-300,
+:root:not([data-theme='dark']) .text-amber-400 {
+  color: #b45309 !important;
+}
+
+:root:not([data-theme='dark']) .text-emerald-300,
+:root:not([data-theme='dark']) .text-emerald-400,
+:root:not([data-theme='dark']) .text-emerald-200\/80 {
+  color: #047857 !important;
+}
+
+:root:not([data-theme='dark']) .text-sky-300,
+:root:not([data-theme='dark']) .text-sky-400 {
+  color: #0369a1 !important;
+}
+
+:root:not([data-theme='dark']) .text-purple-300,
+:root:not([data-theme='dark']) .text-purple-400 {
+  color: #6d28d9 !important;
+}
+
+:root:not([data-theme='dark']) .text-rose-300,
+:root:not([data-theme='dark']) .text-rose-400 {
+  color: #be123c !important;
+}
+
+/* Morpheme Pill Tokens (Prefix / Root / Suffix) */
+.morpheme-prefix {
+  background: rgba(217, 119, 6, 0.10);
+  border-color: rgba(217, 119, 6, 0.30);
+  color: #b45309;
+}
+
+.morpheme-root {
+  background: rgba(5, 150, 105, 0.10);
+  border-color: rgba(5, 150, 105, 0.30);
+  color: #047857;
+}
+
+.morpheme-suffix {
+  background: rgba(2, 132, 199, 0.10);
+  border-color: rgba(2, 132, 199, 0.30);
+  color: #0369a1;
+}
+
+[data-theme='dark'] .morpheme-prefix {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.32);
+  color: #fcd34d;
+}
+
+[data-theme='dark'] .morpheme-root {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.32);
+  color: #6ee7b7;
+}
+
+[data-theme='dark'] .morpheme-suffix {
+  background: rgba(14, 165, 233, 0.14);
+  border-color: rgba(14, 165, 233, 0.32);
+  color: #7dd3fc;
+}
