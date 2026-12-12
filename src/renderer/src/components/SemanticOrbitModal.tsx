@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import {
   X,
   Compass,
@@ -93,11 +94,17 @@ export const SemanticOrbitModal: React.FC<SemanticOrbitModalProps> = ({
     return 'text-sky-300 bg-sky-500/15 border-sky-500/30'
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-bg border border-line rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] no-drag flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="bg-bg border border-line rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="border-b border-line px-6 py-4 flex items-center justify-between bg-surface/40 flex-shrink-0">
+        <div className="border-b border-line px-6 py-4 flex flex-wrap items-center justify-between gap-3 bg-surface/40 flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-accent/15 text-accent flex items-center justify-center">
               <Compass className="w-5 h-5" />
@@ -467,6 +474,7 @@ export const SemanticOrbitModal: React.FC<SemanticOrbitModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

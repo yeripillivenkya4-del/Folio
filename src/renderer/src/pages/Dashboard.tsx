@@ -44,13 +44,19 @@ export const Dashboard: React.FC = () => {
     example: string
     translation?: string
     synonyms?: string
+    level?: string
+    roots?: string
   } | null>(null)
   const [quickSearching, setQuickSearching] = React.useState(false)
   const [quickSaved, setQuickSaved] = React.useState(false)
   const [quickError, setQuickError] = React.useState<string | null>(null)
 
   useEffect(() => {
+    let lastRun = 0
     const refreshLive = async () => {
+      const now = Date.now()
+      if (now - lastRun < 4000) return
+      lastRun = now
       await loadSettings()
       await loadStats()
       await loadDueReviews()
@@ -121,7 +127,8 @@ export const Dashboard: React.FC = () => {
       example: quickResult.example,
       translation: quickResult.translation,
       related_words: quickResult.synonyms || '',
-      level: settings.selectedLevel && settings.selectedLevel !== 'ALL' ? settings.selectedLevel : 'B1'
+      roots: quickResult.roots || '',
+      level: quickResult.level || (settings.selectedLevel && settings.selectedLevel !== 'ALL' ? settings.selectedLevel : '')
     })
     setQuickSaved(true)
     loadStats()

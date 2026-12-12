@@ -1,4 +1,5 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core'
+import { estimateCefrLevel } from '../../../shared/cefr'
 import {
   Word,
   UserSettings,
@@ -29,12 +30,16 @@ import {
   SyncMergeResult
 } from '../../../shared/types'
 import { Capacitor, CapacitorHttp } from '@capacitor/core'
+import { estimateCefrLevel } from '../../../shared/cefr'
 import { DEFAULT_SETTINGS, CEFR_LEVELS } from '../../../shared/constants'
 import { Capacitor, CapacitorHttp } from '@capacitor/core'
+import { estimateCefrLevel } from '../../../shared/cefr'
 import { resolveLanguageOption } from '../../../shared/languages'
 import { Capacitor, CapacitorHttp } from '@capacitor/core'
+import { estimateCefrLevel } from '../../../shared/cefr'
 import { buildAchievementsFromOverview, computeCustomMilestoneProgress } from '../../../shared/achievements'
 import { Capacitor, CapacitorHttp } from '@capacitor/core'
+import { estimateCefrLevel } from '../../../shared/cefr'
 import { resolveAiProviderConfig } from '../../../shared/aiProvider'
 
 const STORAGE_KEY = 'lexilearn_mobile_db_v1'
@@ -506,7 +511,7 @@ export function installMobileApiBridge(): void {
         meaning: wordData.meaning || '',
         translation: wordData.translation || '',
         example: wordData.example || '',
-        level: wordData.level || 'B1',
+        level: wordData.level?.trim() || estimateCefrLevel(cleanWord),
         pack: resolveMobilePackForChapter(state, accountId, language, wordData.chapter || '', wordData.pack),
         chapter: wordData.chapter || '',
         roots: wordData.roots || '',
@@ -663,13 +668,19 @@ export function installMobileApiBridge(): void {
         }
       }
 
-      if (!meaning && sl === 'en') {
+      let freq: number | undefined
+      if (sl === 'en') {
         try {
-          const r = await fetch(`https://api.datamuse.com/words?sp=${encodeURIComponent(clean)}&md=df&max=1`)
+          const r = await fetch(`https://api.datamuse.com/words?sp=${encodeURIComponent(clean)}&md=df,f&max=1`)
           if (r.ok) {
             const d = await r.json()
             const rawDef = d?.[0]?.defs?.[0]
-            if (rawDef) meaning = rawDef.replace(/^[a-z]+\t/, '').trim()
+            if (!meaning && rawDef) meaning = rawDef.replace(/^[a-z]+\t/, '').trim()
+            const fTag = (d?.[0]?.tags || []).find((t: string) => typeof t === 'string' && t.startsWith('f:'))
+            if (fTag) {
+              const parsedFreq = parseFloat(fTag.slice(2))
+              if (!Number.isNaN(parsedFreq)) freq = parsedFreq
+            }
           }
         } catch {
           // Ignore
@@ -688,7 +699,7 @@ export function installMobileApiBridge(): void {
         example,
         translation: translation || undefined,
         synonyms: synonyms.join(', ') || undefined,
-        level: 'B2'
+        level: estimateCefrLevel(clean, freq)
       }
     },
 

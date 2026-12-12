@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { X, Search, Loader2, Save, Sparkles, Check } from 'lucide-react'
 import { Word, ChapterSummary, RootEntry } from '../../../shared/types'
 import { CEFR_LEVELS } from '../../../shared/constants'
+import { estimateCefrLevel } from '../../../shared/cefr'
 import { resolveLanguageOption } from '../../../shared/languages'
 import { useSettingsStore } from '../store/useSettingsStore'
 
@@ -95,6 +96,17 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
     setLookupMessage(null)
     setDetectedRootChips([])
   }, [initialData, defaultChapter, defaultRoots, isOpen])
+
+  // Real-time CEFR level preview as user types a new word
+  useEffect(() => {
+    if (!isOpen || initialData || levelManual) return
+    const trimmed = word.trim()
+    if (trimmed.length >= 2) {
+      setLevel(estimateCefrLevel(trimmed))
+    } else {
+      setLevel('A1')
+    }
+  }, [word, isOpen, initialData, levelManual])
 
   // Clear auto-filled pack if user clears chapter or leave pack empty so backend resolves chapter's dominant pack
   useEffect(() => {
@@ -299,6 +311,9 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                   type="text"
                   required
                   autoFocus
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={word}
                   onChange={(e) => setWord(e.target.value)}
                   placeholder={`Enter any ${targetLangMeta.name} word...`}

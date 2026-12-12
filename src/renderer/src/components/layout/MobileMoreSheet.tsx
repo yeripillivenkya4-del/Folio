@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   X,
+  Search,
   Flame,
   ChevronDown,
   UserPlus,
@@ -36,6 +37,9 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({ isOpen, onClos
   const navigate = useNavigate()
   const location = useLocation()
   const [accountsExpanded, setAccountsExpanded] = useState(false)
+  const [hubQuery, setHubQuery] = useState('')
+  const [dragOffsetY, setDragOffsetY] = useState(0)
+  const touchStartYRef = useRef<number | null>(null)
 
   const { dueReviews } = useWordStore()
   const { overview } = useStatsStore()
@@ -51,6 +55,9 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({ isOpen, onClos
   useEffect(() => {
     if (!isOpen) {
       setAccountsExpanded(false)
+      setHubQuery('')
+      setDragOffsetY(0)
+      touchStartYRef.current = null
     }
   }, [isOpen])
 
@@ -91,6 +98,18 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({ isOpen, onClos
     { to: '/settings', label: 'Settings', icon: Settings }
   ]
 
+  const filteredLabs = hubQuery.trim()
+    ? labTiles.filter(
+        (t) =>
+          t.label.toLowerCase().includes(hubQuery.trim().toLowerCase()) ||
+          t.subtitle.toLowerCase().includes(hubQuery.trim().toLowerCase())
+      )
+    : labTiles
+
+  const filteredSystem = hubQuery.trim()
+    ? systemTiles.filter((t) => t.label.toLowerCase().includes(hubQuery.trim().toLowerCase()))
+    : systemTiles
+
   return createPortal(
     <div
       className="md:hidden fixed inset-0 z-50 flex flex-col justify-end"
@@ -101,18 +120,43 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({ isOpen, onClos
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/65 backdrop-blur-xs animate-in fade-in duration-150"
+        style={{ opacity: Math.max(0.2, 1 - dragOffsetY / 320) }}
         onClick={onClose}
       />
 
-      {/* Native Android Bottom Sheet */}
-      <div className="relative z-10 w-full max-h-[86dvh] rounded-t-3xl bg-bg-alt border-t border-line shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-200">
-        {/* Drag Handle + Header */}
-        <div className="pt-2.5 pb-2 px-4 border-b border-line/70 flex-shrink-0">
+      {/* Native Android Bottom Sheet with Swipe-to-Dismiss */}
+      <div
+        style={{
+          transform: dragOffsetY > 0 ? `translateY(${dragOffsetY}px)` : undefined,
+          transition: touchStartYRef.current !== null ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)'
+        }}
+        className="relative z-10 w-full max-h-[88dvh] rounded-t-3xl bg-bg-alt border-t border-line shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-200"
+      >
+        {/* Drag Handle + Header (Swipe Down to Close) */}
+        <div
+          onTouchStart={(e) => {
+            touchStartYRef.current = e.touches[0].clientY
+          }}
+          onTouchMove={(e) => {
+            if (touchStartYRef.current === null) return
+            const dy = e.touches[0].clientY - touchStartYRef.current
+            if (dy > 0) setDragOffsetY(dy)
+          }}
+          onTouchEnd={() => {
+            if (dragOffsetY > 95) {
+              onClose()
+            } else {
+              setDragOffsetY(0)
+            }
+            touchStartYRef.current = null
+          }}
+          className="pt-2.5 pb-2.5 px-4 border-b border-line/70 flex-shrink-0 touch-none"
+        >
           <div className="w-10 h-1 rounded-full bg-ink/25 mx-auto mb-2.5" />
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-sm font-semibold text-ink tracking-tight">Folio Hub</h2>
-              <p className="text-[11px] text-ink-muted">Labs, progress &amp; tools</p>
+              <p className="text-[11px] text-ink-muted">Swipe down to close · Labs &amp; tools</p>
             </div>
             <button
               type="button"
@@ -122,6 +166,16 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({ isOpen, onClos
             >
               <X className="w-4 h-4" />
             </button>
+          </div>
+          <div className="relative mt-2.5">
+            <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={hubQuery}
+              onChange={(e) => setHubQuery(e.target.value)}
+              placeholder="Jump to lab, podcast, visual studio, settings..."
+              className="w-full h-9 pl-8 pr-3 rounded-xl bg-surface border border-line text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent"
+            />
           </div>
         </div>
 
@@ -268,7 +322,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({ isOpen, onClos
               Learning Labs
             </p>
             <div className="grid grid-cols-3 gap-2.5">
-              {labTiles.map((item) => {
+              {filteredLabs.map((item) => {
                 const Icon = item.icon
                 const active = location.pathname === item.to
                 return (
@@ -309,7 +363,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({ isOpen, onClos
               Progress &amp; System
             </p>
             <div className="grid grid-cols-2 gap-2">
-              {systemTiles.map((item) => {
+              {filteredSystem.map((item) => {
                 const Icon = item.icon
                 const active = location.pathname === item.to
                 return (

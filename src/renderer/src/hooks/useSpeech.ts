@@ -1,6 +1,16 @@
 import { useState, useCallback, useEffect } from 'react'
 import { useSettingsStore } from '../store/useSettingsStore'
 
+declare global {
+  interface Window {
+    AndroidTTS?: {
+      isAvailable: () => boolean
+      speak: (text: string, langTag: string, rate: number) => void
+      stop: () => void
+    }
+  }
+}
+
 let activeAudio: HTMLAudioElement | null = null
 let activeSeq = 0
 const clientAudioCache = new Map<string, string>()
@@ -15,8 +25,15 @@ function stopActiveAudio(): void {
     }
     activeAudio = null
   }
-  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    window.speechSynthesis.cancel()
+  if (typeof window !== 'undefined') {
+    try {
+      window.AndroidTTS?.stop?.()
+    } catch {
+      // Ignore
+    }
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+    }
   }
 }
 
@@ -83,6 +100,22 @@ export function useSpeech() {
   const speakWithSystemFallback = useCallback(
     (text: string, rate: number, lang: string, seq: number) => {
       if (seq !== activeSeq) return
+
+      // Native Android TextToSpeech bridge (works 100% offline in Capacitor WebView)
+      if (typeof window !== 'undefined' && window.AndroidTTS?.isAvailable?.()) {
+        try {
+          setIsSpeaking(true)
+          window.AndroidTTS.speak(text, lang, rate)
+          const estMs = Math.max(900, Math.min(8000, Math.round((text.length * 65) / Math.max(0.5, rate))))
+          setTimeout(() => {
+            if (seq === activeSeq) setIsSpeaking(false)
+          }, estMs)
+          return
+        } catch {
+          // Fall through to Web Speech API
+        }
+      }
+
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
         setIsSpeaking(false)
         return
@@ -211,6 +244,12 @@ export function useSpeech() {
             const ok = await playAudioUrl(dictAudio, rate, seq)
             if (ok || seq !== activeSeq) return
           }
+        }
+
+        // Prefer native Android TTS over Google Translate TTS on Capacitor Android
+        if (typeof window !== 'undefined' && window.AndroidTTS?.isAvailable?.()) {
+          speakWithSystemFallback(clean, rate, lang, seq)
+          return
         }
 
         if (clean.length <= 200) {

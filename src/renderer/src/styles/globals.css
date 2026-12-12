@@ -200,3 +200,20 @@ button, a, [role="button"] {
   border-color: rgba(14, 165, 233, 0.32);
   color: #7dd3fc;
 }
+
+/* Native Android / Touch Screen Polish */
+@media (hover: none) {
+  .bento-card-interactive:hover,
+  .bento-card-hover:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .drag-region {
+    -webkit-app-region: no-drag;
+  }
+  main {
+    scroll-padding-bottom: 5.5rem;
+  }
+}

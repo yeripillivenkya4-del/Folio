@@ -60,6 +60,7 @@ export const PodcastLab: React.FC = () => {
 
   const stopPlayback = () => {
     playbackSessionRef.current += 1
+    window.AndroidTTS?.stop?.()
     window.speechSynthesis?.cancel()
     setIsPlaying(false)
     setActiveLineIdx(-1)
@@ -75,6 +76,13 @@ export const PodcastLab: React.FC = () => {
 
     const line = episode.lines[idx]
     setActiveLineIdx(idx)
+
+    if (window.AndroidTTS?.isAvailable?.()) {
+      window.AndroidTTS.speak(line.text, settings.speechLang || 'en-US', speed)
+      const estMs = Math.max(1500, Math.round((line.text.length * 68) / Math.max(0.5, speed)))
+      setTimeout(() => speakLineAt(episode, idx + 1, sessionId, speed), estMs)
+      return
+    }
 
     if (!window.speechSynthesis) {
       setTimeout(() => speakLineAt(episode, idx + 1, sessionId, speed), 2400)

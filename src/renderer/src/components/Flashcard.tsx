@@ -1,4 +1,4 @@
-import React, { useState, useEffect, lazy, Suspense } from 'react'
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { Volume2, RotateCcw, Check, Star, Snail, StickyNote, Edit2, Save, X, Mic, Square, Play, Lightbulb, Sparkles, Loader2, Compass } from 'lucide-react'
 import { Word, MorphemeSegment } from '../../../shared/types'
 import { getWordRetrievability } from '../../../shared/fsrs'
@@ -39,6 +39,9 @@ export const Flashcard: React.FC<FlashcardProps> = ({
   autoPlayAudio = false
 }) => {
   const [isFlipped, setIsFlipped] = useState(false)
+  const [swipeX, setSwipeX] = useState(0)
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null)
+  const didSwipeRef = useRef(false)
   const [isEditingNotes, setIsEditingNotes] = useState(false)
   const [notesVal, setNotesVal] = useState(word.notes || '')
   const { speak, speakSlow, isSpeaking } = useSpeech()
@@ -104,6 +107,10 @@ export const Flashcard: React.FC<FlashcardProps> = ({
   }
 
   const handleFlip = () => {
+    if (didSwipeRef.current) {
+      didSwipeRef.current = false
+      return
+    }
     setIsFlipped(prev => !prev)
   }
 
@@ -125,11 +132,54 @@ export const Flashcard: React.FC<FlashcardProps> = ({
 
   return (
     <div className="w-full max-w-xl mx-auto flex flex-col items-center">
-      {/* 3D Flip Container (auto-sizing grid — zero inner scrollbar) */}
-      <div 
+      {/* 3D Flip Container (auto-sizing grid — zero inner scrollbar + mobile swipe-to-grade) */}
+      <div
         onClick={handleFlip}
-        className="w-full cursor-pointer perspective-1000 select-none group"
+        onTouchStart={(e) => {
+          if (!onRate) return
+          const t = e.touches[0]
+          touchStartRef.current = { x: t.clientX, y: t.clientY }
+          didSwipeRef.current = false
+        }}
+        onTouchMove={(e) => {
+          if (!onRate || !touchStartRef.current) return
+          const t = e.touches[0]
+          const dx = t.clientX - touchStartRef.current.x
+          const dy = t.clientY - touchStartRef.current.y
+          if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+            didSwipeRef.current = true
+            setSwipeX(Math.max(-160, Math.min(160, dx)))
+          }
+        }}
+        onTouchEnd={() => {
+          if (!onRate || !touchStartRef.current) {
+            setSwipeX(0)
+            return
+          }
+          if (swipeX <= -100) {
+            handleRate(1)
+          } else if (swipeX >= 100) {
+            handleRate(4)
+          }
+          touchStartRef.current = null
+          setSwipeX(0)
+        }}
+        style={{
+          transform: swipeX !== 0 ? `translateX(${swipeX}px) rotate(${swipeX * 0.04}deg)` : undefined,
+          transition: touchStartRef.current ? 'none' : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)'
+        }}
+        className="relative w-full cursor-pointer perspective-1000 select-none group"
       >
+        {swipeX < -35 && (
+          <div className="sm:hidden absolute top-3 right-3 z-30 px-2.5 py-1 rounded-lg bg-rose-500/90 text-white text-[11px] font-mono font-bold tracking-wider shadow-md pointer-events-none">
+            AGAIN
+          </div>
+        )}
+        {swipeX > 35 && (
+          <div className="sm:hidden absolute top-3 left-3 z-30 px-2.5 py-1 rounded-lg bg-emerald-500/90 text-white text-[11px] font-mono font-bold tracking-wider shadow-md pointer-events-none">
+            GOOD
+          </div>
+        )}
         <div 
           className={`grid w-full duration-500 preserve-3d transition-transform ${
             isFlipped ? 'rotate-y-180' : ''

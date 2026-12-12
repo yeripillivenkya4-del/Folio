@@ -92,7 +92,7 @@ export const Settings: React.FC = () => {
   const [testingConn, setTestingConn] = useState(false)
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false)
   const [updateFeedback, setUpdateFeedback] = useState<{ text: string; color?: string } | null>(null)
-  const [appVersion] = useState('1.0.0')
+  const [appVersion] = useState('1.2.0')
   const [dangerModal, setDangerModal] = useState<'clear' | 'uninstall' | null>(null)
   const [dangerConfirmText, setDangerConfirmText] = useState('')
   const [dangerWorking, setDangerWorking] = useState(false)
@@ -240,7 +240,7 @@ export const Settings: React.FC = () => {
       if (result?.status === 'dev-mode') {
         setUpdateFeedback({ text: 'Dev mode: Updates connect via GitHub Releases in production builds.', color: 'text-ink-muted' })
       } else if (result?.status === 'not-available') {
-        setUpdateFeedback({ text: `LexiLearn v${appVersion} is up to date!`, color: 'text-emerald-500' })
+        setUpdateFeedback({ text: `Folio v${appVersion} is up to date!`, color: 'text-emerald-500' })
       } else if (result?.status === 'available') {
         setUpdateFeedback({ text: `Update v${result.version} available! Downloading in background...`, color: 'text-indigo-400' })
       } else if (result?.status === 'downloaded') {
