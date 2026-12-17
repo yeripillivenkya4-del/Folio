@@ -6,6 +6,7 @@ import { useSpeech } from '../hooks/useSpeech'
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder'
 import { useHotkeys } from '../hooks/useHotkeys'
 import { useWordStore } from '../store/useWordStore'
+import { triggerHaptic } from '../mobile/haptics'
 
 const SemanticOrbitModal = lazy(() =>
   import('./SemanticOrbitModal').then((m) => ({ default: m.SemanticOrbitModal }))
@@ -116,6 +117,7 @@ export const Flashcard: React.FC<FlashcardProps> = ({
 
   const handleRate = (quality: number) => {
     if (onRate) {
+      triggerHaptic(quality < 3 ? 'warning' : 'success')
       setIsFlipped(false)
       onRate(quality)
     }
@@ -320,7 +322,8 @@ export const Flashcard: React.FC<FlashcardProps> = ({
             {/* Bottom flip hint */}
             <div className="text-xs text-ink-muted flex items-center gap-2 z-10">
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Press <kbd className="kbd-cap px-1.5 py-0.5 rounded text-ink text-[10px]">Space</kbd> or click to flip</span>
+              <span className="hidden sm:inline">Press <kbd className="kbd-cap px-1.5 py-0.5 rounded text-ink text-[10px]">Space</kbd> or click to flip</span>
+              <span className="sm:hidden">Tap to flip{onRate ? ' · Swipe ← Again / Good →' : ''}</span>
             </div>
           </div>
 

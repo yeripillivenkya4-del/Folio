@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react'
 import { Search, Plus, Library, Loader2, Upload, Download, CheckSquare, Square, Star, Trash2, BookOpen, Sparkles, LayoutGrid, Table2, Volume2, Edit3 } from 'lucide-react'
 import { useSpeech } from '../hooks/useSpeech'
+import { triggerHaptic } from '../mobile/haptics'
 import { useWordStore } from '../store/useWordStore'
 import { useSettingsStore } from '../store/useSettingsStore'
 import { WordCard } from '../components/WordCard'
@@ -242,13 +243,13 @@ export const WordLibrary: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+        <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto no-scrollbar pb-0.5 sm:pb-0 sm:flex-wrap">
           {sortedWords.length > 0 && (
             <>
               <button
                 type="button"
                 onClick={handleExportFilteredCsv}
-                className="px-3.5 py-2 rounded-lg border border-line bg-surface hover:bg-bg-alt text-ink-2 hover:text-ink font-medium text-sm flex items-center gap-1.5 transition-colors"
+                className="px-3.5 py-2 rounded-xl sm:rounded-lg border border-line bg-surface hover:bg-bg-alt text-ink-2 hover:text-ink font-medium text-xs sm:text-sm flex items-center gap-1.5 transition-colors whitespace-nowrap flex-shrink-0"
                 title="Export filtered words to CSV"
               >
                 <Download className="w-3.5 h-3.5" />
@@ -258,7 +259,7 @@ export const WordLibrary: React.FC = () => {
                 type="button"
                 onClick={handleExportAnki}
                 disabled={exportingAnki}
-                className="px-3.5 py-2 rounded-lg border border-line bg-surface hover:bg-bg-alt text-ink-2 hover:text-ink font-medium text-sm flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                className="px-3.5 py-2 rounded-xl sm:rounded-lg border border-line bg-surface hover:bg-bg-alt text-ink-2 hover:text-ink font-medium text-xs sm:text-sm flex items-center gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap flex-shrink-0"
                 title="Export filtered words to Anki TSV deck"
               >
                 {exportingAnki ? (
@@ -271,7 +272,7 @@ export const WordLibrary: React.FC = () => {
             </>
           )}
 
-          <label className="px-4 py-2 rounded-lg border border-line bg-surface hover:bg-bg-alt text-ink-2 hover:text-ink font-medium text-sm flex items-center gap-2 transition-colors cursor-pointer">
+          <label className="px-3.5 sm:px-4 py-2 rounded-xl sm:rounded-lg border border-line bg-surface hover:bg-bg-alt text-ink-2 hover:text-ink font-medium text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer whitespace-nowrap flex-shrink-0">
             <Upload className="w-3.5 h-3.5" />
             <span>Import CSV</span>
             <input
@@ -284,7 +285,7 @@ export const WordLibrary: React.FC = () => {
 
           <button
             onClick={handleOpenAdd}
-            className="px-4 py-2 rounded-lg bg-accent text-accent-contrast font-semibold text-sm flex items-center gap-1.5 hover:opacity-85 transition-opacity"
+            className="hidden sm:flex px-4 py-2 rounded-lg bg-accent text-accent-contrast font-semibold text-sm items-center gap-1.5 hover:opacity-85 transition-opacity whitespace-nowrap flex-shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Add Word</span>
@@ -700,6 +701,20 @@ export const WordLibrary: React.FC = () => {
           )}
         </div>
       )}
+
+      {/* Mobile Floating Action Button (FAB) */}
+      <button
+        type="button"
+        onClick={() => {
+          triggerHaptic('light')
+          handleOpenAdd()
+        }}
+        className="sm:hidden fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-20 h-12 px-4 rounded-2xl bg-accent text-accent-contrast font-semibold text-xs flex items-center gap-2 shadow-[0_8px_24px_rgba(0,0,0,0.28)] active:scale-95 transition-transform"
+        aria-label="Add Word"
+      >
+        <Plus className="w-4 h-4" />
+        <span>Add Word</span>
+      </button>
 
       {/* Add / Edit Word Modal */}
       {modalOpen && (

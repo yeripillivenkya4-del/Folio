@@ -20,13 +20,15 @@ import {
   Globe,
   ChevronDown,
   Check,
-  Menu
+  Menu,
+  ArrowLeft
 } from 'lucide-react'
 import { resolveLanguageOption, SUPPORTED_LANGUAGES } from '../../../../shared/languages'
 import { useSettingsStore } from '../../store/useSettingsStore'
 import { useWordStore } from '../../store/useWordStore'
 import { useTimerStore } from '../../store/useTimerStore'
 import { isDesktopElectron } from '../../mobile/platform'
+import { triggerHaptic } from '../../mobile/haptics'
 import { BrandLogo } from './BrandLogo'
 
 interface TitleBarProps {
@@ -164,14 +166,29 @@ export const TitleBar: React.FC<TitleBarProps> = ({ onOpenCommandPalette, onTogg
 
   return (
     <header className="h-14 md:h-12 w-full min-w-0 overflow-hidden bg-bg/90 backdrop-blur-xl border-b border-line flex items-center justify-between gap-2 pl-3.5 sm:pl-5 pr-0 select-none drag-region z-40 flex-shrink-0">
-      {/* Left: Mobile App Mark + Contextual Breadcrumb */}
+      {/* Left: Mobile Native Back / App Mark + Contextual Breadcrumb */}
       <div className="flex items-center gap-2.5 md:gap-2 text-sm md:text-xs min-w-0 flex-1 overflow-hidden">
-        <BrandLogo size="sm" className="md:hidden" />
+        {location.pathname !== '/' ? (
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light')
+              if (window.history.length > 1) navigate(-1)
+              else navigate('/')
+            }}
+            className="md:hidden w-8 h-8 -ml-1 rounded-full flex items-center justify-center text-ink hover:bg-bg-alt active:scale-90 transition-all flex-shrink-0"
+            aria-label="Go back"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+        ) : (
+          <BrandLogo size="sm" className="md:hidden flex-shrink-0" />
+        )}
         <span className="text-ink-muted font-medium whitespace-nowrap flex-shrink-0 hidden lg:inline">
           {meta.group}
         </span>
         <ChevronRight className="w-3.5 h-3.5 text-ink-muted/50 flex-shrink-0 hidden lg:block" />
-        <span className="text-ink font-semibold truncate">{meta.title}</span>
+        <span className="text-ink font-semibold truncate text-[15px] md:text-xs">{meta.title}</span>
       </div>
 
       {/* Right: Language Switcher + Spotlight Search + Sprint Timer + Actions + Native Window Controls */}

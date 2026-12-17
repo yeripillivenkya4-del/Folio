@@ -235,22 +235,22 @@ export const Review: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <div className="flex items-center gap-1 bg-bg-alt border border-line p-1 rounded-lg">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="w-full sm:w-auto grid grid-cols-3 sm:flex items-center gap-1 bg-bg-alt border border-line p-1 rounded-xl sm:rounded-lg">
             <button
               type="button"
               onClick={() => {
                 setTab('due')
                 setDrillActive(false)
               }}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors ${
+              className={`px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg sm:rounded-md text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
                 tab === 'due'
                   ? 'bg-accent text-accent-contrast font-semibold'
                   : 'text-ink-muted hover:text-ink'
               }`}
             >
-              <Repeat className="w-3.5 h-3.5" />
-              <span>Due Queue ({queue.length})</span>
+              <Repeat className="w-3.5 h-3.5 flex-shrink-0" />
+              <span className="truncate">Due ({queue.length})</span>
             </button>
             <button
               type="button"
@@ -258,14 +258,14 @@ export const Review: React.FC = () => {
                 setTab('leeches')
                 loadLeeches(minLapses, maxEase)
               }}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors ${
+              className={`px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg sm:rounded-md text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
                 tab === 'leeches'
                   ? 'bg-accent text-accent-contrast font-semibold'
                   : 'text-ink-muted hover:text-ink'
               }`}
             >
-              <LifeBuoy className="w-3.5 h-3.5" />
-              <span>Leech Rescue ({leeches.length})</span>
+              <LifeBuoy className="w-3.5 h-3.5 flex-shrink-0" />
+              <span className="truncate">Leeches ({leeches.length})</span>
             </button>
             <button
               type="button"
@@ -285,14 +285,14 @@ export const Review: React.FC = () => {
                   setCramDone(false)
                 }
               }}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors ${
+              className={`px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg sm:rounded-md text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
                 tab === 'custom'
                   ? 'bg-accent text-accent-contrast font-semibold'
                   : 'text-ink-muted hover:text-ink'
               }`}
             >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Custom Cram</span>
+              <SlidersHorizontal className="w-3.5 h-3.5 flex-shrink-0" />
+              <span className="truncate">Cram</span>
             </button>
           </div>
         </div>

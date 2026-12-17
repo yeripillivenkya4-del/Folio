@@ -196,15 +196,18 @@ export const WordConstellationModal: React.FC<WordConstellationModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] no-drag bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] no-drag bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl bento-card rounded-2xl shadow-deep overflow-hidden flex flex-col max-h-[90vh]"
+        className="w-full max-w-4xl bento-card rounded-t-3xl sm:rounded-2xl shadow-deep overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[90vh] animate-in slide-in-from-bottom sm:fade-in duration-200"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="sm:hidden pt-2.5 pb-0.5 flex justify-center flex-shrink-0 bg-bg-alt/50">
+          <div className="w-10 h-1 rounded-full bg-ink/25" />
+        </div>
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-bg-alt/50">
+        <div className="px-5 sm:px-6 py-3.5 sm:py-4 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-bg-alt/50">
           <div className="flex items-center gap-2.5">
             <GitFork className="w-4 h-4 text-ink flex-shrink-0" />
             <div>

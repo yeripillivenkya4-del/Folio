@@ -27,6 +27,7 @@ import { useStatsStore } from '../../store/useStatsStore'
 import { useSettingsStore } from '../../store/useSettingsStore'
 import { CEFR_LEVELS } from '../../../../shared/constants'
 import { resolveLanguageOption } from '../../../../shared/languages'
+import { triggerHaptic } from '../../mobile/haptics'
 
 interface MobileMoreSheetProps {
   isOpen: boolean
@@ -70,6 +71,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({ isOpen, onClos
   const streak = overview?.streakDays ?? 0
 
   const handleNavigate = (to: string) => {
+    triggerHaptic('light')
     onClose()
     navigate(to)
   }
@@ -144,6 +146,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({ isOpen, onClos
           }}
           onTouchEnd={() => {
             if (dragOffsetY > 95) {
+              triggerHaptic('medium')
               onClose()
             } else {
               setDragOffsetY(0)

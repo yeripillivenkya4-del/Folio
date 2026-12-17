@@ -17,13 +17,17 @@ import {
   Volume2,
   BookPlus,
   MessageSquare,
-  TableProperties
+  TableProperties,
+  ImagePlus,
+  Headphones,
+  BookMarked
 } from 'lucide-react'
 import { useWordStore } from '../store/useWordStore'
 import { useStatsStore } from '../store/useStatsStore'
 import { useSettingsStore } from '../store/useSettingsStore'
 import { StudyPlan, PackSummary } from '../../../shared/types'
 import { useSpeech } from '../hooks/useSpeech'
+import { triggerHaptic } from '../mobile/haptics'
 
 export const Dashboard: React.FC = () => {
   const navigate = useNavigate()
@@ -266,27 +270,33 @@ export const Dashboard: React.FC = () => {
   const mobileRingOffset = mobileRingCirc - (progressPercent / 100) * mobileRingCirc
 
   const quickChips = [
-    { to: '/tutor', label: 'AI Tutor', icon: MessageSquare },
-    { to: '/grammar', label: 'Grammar', icon: TableProperties },
-    { to: '/stories', label: 'Stories', icon: BookOpenText },
-    { to: '/chapters', label: 'Chapters', icon: BookOpen },
-    { to: '/library', label: 'Library', icon: Library }
+    { to: '/visual-studio', label: 'Visual Studio', sub: 'AI & Web images', icon: ImagePlus },
+    { to: '/podcast', label: 'Podcast Lab', sub: 'Audio dialogues', icon: Headphones },
+    { to: '/tutor', label: 'AI Tutor', sub: 'Live conversation', icon: MessageSquare },
+    { to: '/reader', label: 'Reading Lab', sub: 'Subtitles & mining', icon: BookMarked },
+    { to: '/grammar', label: 'Grammar', sub: 'Rules & drills', icon: TableProperties },
+    { to: '/stories', label: 'Stories', sub: 'In context', icon: BookOpenText },
+    { to: '/chapters', label: 'Chapters', sub: 'Roots & books', icon: BookOpen },
+    { to: '/library', label: 'Library', sub: 'Full lexicon', icon: Library }
   ]
 
   return (
     <div className="px-3.5 pt-3.5 pb-6 sm:px-6 sm:pt-5 sm:pb-7 lg:px-8 lg:pt-5 lg:pb-8 max-w-7xl mx-auto space-y-4 sm:space-y-5 animate-in fade-in duration-150">
       {/* Mobile Native Hero Card (< md) */}
-      <div className="md:hidden space-y-3">
-        <div className="rounded-3xl bg-surface border border-line p-4 shadow-sm space-y-4">
+      <div className="md:hidden space-y-3.5">
+        <div className="rounded-3xl bg-surface border border-line p-4 shadow-[0_10px_28px_rgba(0,0,0,0.08),inset_0_1px_0_var(--rim-highlight)] space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0 space-y-1.5">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bg-alt border border-line text-[10px] font-mono font-semibold text-ink">
-                  <Flame className="w-3 h-3" />
+                  <Flame className="w-3 h-3 text-amber-500" />
                   {overview?.streakDays ?? 0}d streak
                 </span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bg-alt border border-line text-[10px] font-mono text-ink-2">
                   LVL {overview?.level ?? 1} · {overview?.xp ?? 0} XP
+                </span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent/12 border border-accent/25 text-[10px] font-mono font-semibold text-accent">
+                  {memoryHealthScore}% health
                 </span>
               </div>
               <h1 className="font-display text-2xl font-bold text-ink tracking-tight leading-tight">
@@ -329,11 +339,14 @@ export const Dashboard: React.FC = () => {
           </div>
 
           {/* Thumb-Friendly Primary CTAs */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
-              onClick={() => navigate(dueReviews.length > 0 ? '/review' : '/daily')}
-              className="h-11 px-4 rounded-2xl bg-accent text-accent-contrast text-xs font-semibold flex items-center justify-center gap-2 active:scale-[0.97] transition-transform shadow-sm"
+              onClick={() => {
+                triggerHaptic('light')
+                navigate(dueReviews.length > 0 ? '/review' : '/daily')
+              }}
+              className="h-11 px-4 rounded-2xl bg-accent text-accent-contrast text-xs font-semibold flex items-center justify-center gap-2 active:scale-[0.96] transition-transform shadow-sm"
             >
               {dueReviews.length > 0 ? (
                 <>
@@ -349,8 +362,11 @@ export const Dashboard: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => navigate(dueReviews.length > 0 ? '/daily' : '/quiz')}
-              className="h-11 px-4 rounded-2xl bg-bg-alt border border-line text-ink text-xs font-semibold flex items-center justify-center gap-2 active:scale-[0.97] transition-transform"
+              onClick={() => {
+                triggerHaptic('light')
+                navigate(dueReviews.length > 0 ? '/daily' : '/quiz')
+              }}
+              className="h-11 px-4 rounded-2xl bg-bg-alt border border-line text-ink text-xs font-semibold flex items-center justify-center gap-2 active:scale-[0.96] transition-transform"
             >
               {dueReviews.length > 0 ? (
                 <>
@@ -367,22 +383,38 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Horizontal Quick-Launch Chip Rail */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          {quickChips.map((chip) => {
-            const Icon = chip.icon
-            return (
-              <button
-                key={chip.to}
-                type="button"
-                onClick={() => navigate(chip.to)}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface border border-line text-xs font-medium text-ink whitespace-nowrap flex-shrink-0 active:scale-95 transition-transform"
-              >
-                <Icon className="w-3.5 h-3.5 text-ink-2" />
-                <span>{chip.label}</span>
-              </button>
-            )
-          })}
+        {/* Horizontal Snap-Scrolling Studios & Labs Carousel */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-ink-muted">
+              Studios &amp; Labs
+            </span>
+            <span className="text-[10px] font-mono text-ink-muted">Swipe →</span>
+          </div>
+          <div className="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1">
+            {quickChips.map((chip) => {
+              const Icon = chip.icon
+              return (
+                <button
+                  key={chip.to}
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light')
+                    navigate(chip.to)
+                  }}
+                  className="snap-start flex items-center gap-2.5 px-3 py-2.5 rounded-2xl bg-surface border border-line text-left whitespace-nowrap flex-shrink-0 active:scale-95 transition-transform shadow-sm min-w-[148px]"
+                >
+                  <div className="w-8 h-8 rounded-xl bg-bg-alt border border-line flex items-center justify-center text-accent flex-shrink-0">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-ink leading-tight">{chip.label}</div>
+                    <div className="text-[10px] text-ink-muted leading-tight mt-0.5">{chip.sub}</div>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
         </div>
       </div>
 
@@ -424,9 +456,9 @@ export const Dashboard: React.FC = () => {
       </div>
 
       {/* BENTO ROW 1 */}
-      <div className="grid grid-cols-12 gap-4">
-        {/* Tile A: Daily Quota Instrument (5 cols) */}
-        <div className="col-span-12 lg:col-span-5 bento-card bg-dot-grid rounded-2xl p-6 flex flex-col justify-between gap-6">
+      <div className="grid grid-cols-12 gap-3 sm:gap-4">
+        {/* Tile A: Daily Quota Instrument (Desktop only — Mobile uses Hero Card above) */}
+        <div className="hidden md:flex col-span-12 lg:col-span-5 bento-card bg-dot-grid rounded-2xl p-6 flex-col justify-between gap-6">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-mono font-semibold uppercase tracking-widest text-ink-muted">
               Daily Quota
@@ -485,8 +517,8 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Tile B: 14-Day Velocity Sparkline (4 cols) */}
-        <div className="col-span-12 sm:col-span-6 lg:col-span-4 bento-card rounded-2xl p-6 flex flex-col justify-between">
+        {/* Tile B: 14-Day Velocity Sparkline */}
+        <div className="col-span-6 lg:col-span-4 bento-card rounded-2xl p-4 sm:p-6 flex flex-col justify-between">
           <div className="flex items-start justify-between">
             <div>
               <span className="text-[10px] font-mono font-semibold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
@@ -563,8 +595,8 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Tile C: Accuracy Arc Gauge & Due Queue (3 cols) */}
-        <div className="col-span-12 sm:col-span-6 lg:col-span-3 bento-card rounded-2xl p-6 flex flex-col justify-between">
+        {/* Tile C: Accuracy Arc Gauge & Due Queue */}
+        <div className="col-span-6 lg:col-span-3 bento-card rounded-2xl p-4 sm:p-6 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-mono font-semibold uppercase tracking-widest text-ink-muted">
               Recall Accuracy
@@ -961,8 +993,8 @@ export const Dashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* BENTO ROW 3: Module Launch Dock */}
-      <div>
+      {/* BENTO ROW 3: Module Launch Dock (Desktop only — Mobile uses Bottom Dock & Hub) */}
+      <div className="hidden md:block">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-[10px] font-mono font-semibold text-ink-muted uppercase tracking-widest">
             Workspaces

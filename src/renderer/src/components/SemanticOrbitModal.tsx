@@ -96,15 +96,18 @@ export const SemanticOrbitModal: React.FC<SemanticOrbitModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] no-drag flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] no-drag flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="bg-bg border border-line rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden"
+        className="bg-bg border-t sm:border border-line rounded-t-3xl sm:rounded-2xl w-full max-w-4xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-bottom sm:fade-in duration-200"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="sm:hidden pt-2.5 pb-0.5 flex justify-center flex-shrink-0 bg-surface/40">
+          <div className="w-10 h-1 rounded-full bg-ink/25" />
+        </div>
         {/* Header */}
-        <div className="border-b border-line px-6 py-4 flex flex-wrap items-center justify-between gap-3 bg-surface/40 flex-shrink-0">
+        <div className="border-b border-line px-5 sm:px-6 py-3.5 sm:py-4 flex flex-wrap items-center justify-between gap-3 bg-surface/40 flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-accent/15 text-accent flex items-center justify-center">
               <Compass className="w-5 h-5" />

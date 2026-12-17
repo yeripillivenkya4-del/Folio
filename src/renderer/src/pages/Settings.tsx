@@ -92,7 +92,7 @@ export const Settings: React.FC = () => {
   const [testingConn, setTestingConn] = useState(false)
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false)
   const [updateFeedback, setUpdateFeedback] = useState<{ text: string; color?: string } | null>(null)
-  const [appVersion] = useState('1.2.0')
+  const [appVersion] = useState('1.3.0')
   const [dangerModal, setDangerModal] = useState<'clear' | 'uninstall' | null>(null)
   const [dangerConfirmText, setDangerConfirmText] = useState('')
   const [dangerWorking, setDangerWorking] = useState(false)

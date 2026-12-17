@@ -10,6 +10,8 @@ import { useTheme } from './hooks/useTheme'
 import { useSettingsStore } from './store/useSettingsStore'
 import { useStatsStore } from './store/useStatsStore'
 import { useWordStore } from './store/useWordStore'
+import { triggerHaptic } from './mobile/haptics'
+import { RefreshCw } from 'lucide-react'
 
 const MobileMoreSheet = lazy(() =>
   import('./components/layout/MobileMoreSheet').then((m) => ({ default: m.MobileMoreSheet }))
@@ -34,6 +36,10 @@ export const App: React.FC = () => {
   const [commandOpen, setCommandOpen] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const lastSyncRef = useRef<number>(0)
+  const mainRef = useRef<HTMLElement>(null)
+  const pullStartYRef = useRef<number | null>(null)
+  const [pullDist, setPullDist] = useState(0)
+  const [isRefreshing, setIsRefreshing] = useState(false)
 
   useEffect(() => {
     loadSettings()
@@ -109,7 +115,56 @@ export const App: React.FC = () => {
       {/* Right Main Column: Unified Topbar + Content + Mobile Bottom Nav */}
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <TitleBar onOpenCommandPalette={() => setCommandOpen(true)} />
-        <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden overscroll-y-contain">
+        <main
+          ref={mainRef}
+          onTouchStart={(e) => {
+            if (isRefreshing) return
+            if ((mainRef.current?.scrollTop ?? 0) <= 2) {
+              pullStartYRef.current = e.touches[0].clientY
+            }
+          }}
+          onTouchMove={(e) => {
+            if (pullStartYRef.current === null || isRefreshing) return
+            if ((mainRef.current?.scrollTop ?? 0) > 2) {
+              pullStartYRef.current = null
+              setPullDist(0)
+              return
+            }
+            const dy = e.touches[0].clientY - pullStartYRef.current
+            if (dy > 8) {
+              setPullDist(Math.min(80, dy * 0.45))
+            }
+          }}
+          onTouchEnd={async () => {
+            if (pullDist >= 48 && !isRefreshing) {
+              triggerHaptic('medium')
+              setIsRefreshing(true)
+              setPullDist(44)
+              await Promise.all([loadStats(), loadDueReviews()]).catch(() => {})
+              setTimeout(() => {
+                setIsRefreshing(false)
+                setPullDist(0)
+              }, 350)
+            } else {
+              setPullDist(0)
+            }
+            pullStartYRef.current = null
+          }}
+          className="relative flex-1 min-w-0 overflow-y-auto overflow-x-hidden overscroll-y-contain"
+        >
+          {(pullDist > 12 || isRefreshing) && (
+            <div
+              className="md:hidden flex justify-center pointer-events-none transition-all duration-150"
+              style={{ height: `${Math.round(pullDist)}px` }}
+            >
+              <div className="mt-2 w-8 h-8 rounded-full bg-surface border border-line shadow-md flex items-center justify-center text-accent">
+                <RefreshCw
+                  className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`}
+                  style={!isRefreshing ? { transform: `rotate(${pullDist * 4}deg)` } : undefined}
+                />
+              </div>
+            </div>
+          )}
           <Outlet />
         </main>
         <MobileBottomNav onOpenMenu={() => setMobileNavOpen(true)} />

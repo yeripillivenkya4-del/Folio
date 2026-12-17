@@ -2,6 +2,7 @@ import React from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { LayoutDashboard, Sparkles, Repeat, BrainCircuit, LayoutGrid } from 'lucide-react'
 import { useWordStore } from '../../store/useWordStore'
+import { triggerHaptic } from '../../mobile/haptics'
 
 interface MobileBottomNavProps {
   onOpenMenu: () => void
@@ -34,6 +35,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onOpenMenu }) 
               key={tab.to}
               to={tab.to}
               end={tab.end}
+              onClick={() => triggerHaptic('light')}
               className={({ isActive }) =>
                 `relative flex flex-col items-center justify-center gap-1 py-1 text-[10.5px] tracking-tight transition-all active:scale-90 ${
                   isActive ? 'text-ink font-semibold' : 'text-ink-muted hover:text-ink font-medium'
@@ -71,7 +73,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onOpenMenu }) 
 
         <button
           type="button"
-          onClick={onOpenMenu}
+          onClick={() => {
+            triggerHaptic('light')
+            onOpenMenu()
+          }}
           className={`relative flex flex-col items-center justify-center gap-1 py-1 text-[10.5px] tracking-tight transition-all active:scale-90 ${
             isHubActive ? 'text-ink font-semibold' : 'text-ink-muted hover:text-ink font-medium'
           }`}
