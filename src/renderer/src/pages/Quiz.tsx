@@ -23,6 +23,7 @@ import { useStatsStore } from '../store/useStatsStore'
 import { useWordStore } from '../store/useWordStore'
 import { useSettingsStore } from '../store/useSettingsStore'
 import { useHotkeys } from '../hooks/useHotkeys'
+import { celebrateCompletion } from '../utils/celebrate'
 
 const SpeedMatchGame = lazy(() =>
   import('../components/SpeedMatchGame').then((m) => ({ default: m.SpeedMatchGame }))
@@ -235,6 +236,9 @@ export const Quiz: React.FC = () => {
       setCurrentIndex(prev => prev + 1)
     } else {
       setQuizFinished(true)
+      if (score >= Math.ceil(questions.length * 0.6)) {
+        celebrateCompletion()
+      }
       loadStats()
     }
   }
@@ -251,8 +255,8 @@ export const Quiz: React.FC = () => {
   return (
     <div className="px-4 py-3.5 sm:px-6 sm:py-5 max-w-5xl mx-auto space-y-4 sm:space-y-5 animate-in fade-in duration-150">
       {/* Top Banner */}
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-3 pb-3.5 border-b border-line">
-        <div>
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-2.5 pb-2.5 md:pb-3.5 md:border-b border-line">
+        <div className="hidden md:block">
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink tracking-tight">
             Quiz Arena
           </h1>
@@ -261,8 +265,8 @@ export const Quiz: React.FC = () => {
           </p>
         </div>
 
-        {/* Tab Switcher */}
-        <div className="flex flex-wrap items-center gap-1 bg-bg-alt border border-line p-1 rounded-lg self-start xl:self-auto max-w-full">
+        {/* Tab Switcher (Horizontal scrollable rail on mobile) */}
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar items-center gap-1 bg-bg-alt border border-line p-1 rounded-xl md:rounded-lg w-full xl:w-auto">
           <button
             onClick={() => setActiveTab('standard')}
             className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
@@ -724,12 +728,12 @@ export const Quiz: React.FC = () => {
             </form>
           )}
 
-          {/* Feedback banner */}
+          {/* Feedback banner (sticky above bottom dock on mobile) */}
           {isAnswerChecked && (
-            <div className={`p-4 rounded-xl border flex items-center justify-between ${
+            <div className={`sticky bottom-2 md:static z-20 p-3.5 sm:p-4 rounded-2xl md:rounded-xl border shadow-lg md:shadow-none flex items-center justify-between gap-3 ${
               isCorrect
-                ? 'bg-bg-alt border-ink/40 text-ink'
-                : 'bg-again/10 border-again/40 text-again'
+                ? 'bg-surface md:bg-bg-alt border-accent/50 md:border-ink/40 text-ink'
+                : 'bg-surface md:bg-again/10 border-again/50 text-again'
             }`}>
               <div className="flex items-center gap-2.5">
                 {isCorrect ? <CheckCircle2 className="w-4 h-4 text-ink" /> : <XCircle className="w-4 h-4 text-again" />}

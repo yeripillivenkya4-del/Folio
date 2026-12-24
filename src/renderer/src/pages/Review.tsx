@@ -19,6 +19,7 @@ import { useStatsStore } from '../store/useStatsStore'
 import { useSpeech } from '../hooks/useSpeech'
 import { Flashcard } from '../components/Flashcard'
 import { WordConstellationModal } from '../components/WordConstellationModal'
+import { celebrateCompletion } from '../utils/celebrate'
 
 export const Review: React.FC = () => {
   const navigate = useNavigate()
@@ -153,6 +154,7 @@ export const Review: React.FC = () => {
       setIndex((prev) => prev + 1)
     } else {
       setCompleted(true)
+      celebrateCompletion()
       loadStats()
     }
   }
@@ -206,6 +208,7 @@ export const Review: React.FC = () => {
       setDrillHintShown(false)
     } else {
       setDrillFinished(true)
+      celebrateCompletion()
       await loadLeeches(minLapses, maxEase)
       await loadDueReviews()
       loadStats()
@@ -223,8 +226,8 @@ export const Review: React.FC = () => {
   return (
     <div className="px-4 py-3.5 sm:px-6 sm:py-4 max-w-6xl mx-auto space-y-3.5 sm:space-y-4 animate-in fade-in duration-150">
       {/* Header + Segmented Mode Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-line">
-        <div>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 pb-2.5 md:pb-3 md:border-b border-line">
+        <div className="hidden md:block">
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink tracking-tight">
             Spaced Review
           </h1>

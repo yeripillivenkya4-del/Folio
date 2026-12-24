@@ -58,46 +58,32 @@ export function getOverview(): StatsOverview {
   const { accountId, language } = getActiveScope()
   const today = getLocalDateString()
 
-  const totalWordsRow = db
-    .prepare('SELECT COUNT(*) as cnt FROM words WHERE account_id = ? AND language = ?')
-    .get(accountId, language) as { cnt: number }
-  const totalWords = totalWordsRow?.cnt || 0
-
-  const learnedRow = db.prepare(`
-    SELECT COUNT(*) as cnt
-    FROM progress p
-    JOIN words w ON w.id = p.word_id
+  const wordAgg = db.prepare(`
+    SELECT
+      COUNT(w.id) as totalWords,
+      COALESCE(SUM(CASE WHEN p.status IN ('learning', 'review', 'mastered') THEN 1 ELSE 0 END), 0) as wordsLearned,
+      COALESCE(SUM(CASE WHEN p.status = 'mastered' THEN 1 ELSE 0 END), 0) as wordsMastered,
+      COALESCE(SUM(CASE WHEN p.word_id IS NOT NULL AND p.due_date <= ? THEN 1 ELSE 0 END), 0) as wordsDueToday,
+      COALESCE(SUM(CASE WHEN p.word_id IS NOT NULL AND substr(p.first_seen, 1, 10) = ? THEN 1 ELSE 0 END), 0) as wordsLearnedToday,
+      COALESCE(SUM(CASE WHEN w.is_favorite = 1 THEN 1 ELSE 0 END), 0) as favoritesCount
+    FROM words w
+    LEFT JOIN progress p ON p.word_id = w.id
     WHERE w.account_id = ? AND w.language = ?
-      AND p.status IN ('learning', 'review', 'mastered')
-  `).get(accountId, language) as { cnt: number }
-  const wordsLearned = learnedRow?.cnt || 0
+  `).get(today, today, accountId, language) as {
+    totalWords: number
+    wordsLearned: number
+    wordsMastered: number
+    wordsDueToday: number
+    wordsLearnedToday: number
+    favoritesCount: number
+  }
 
-  const masteredRow = db.prepare(`
-    SELECT COUNT(*) as cnt
-    FROM progress p
-    JOIN words w ON w.id = p.word_id
-    WHERE w.account_id = ? AND w.language = ?
-      AND p.status = 'mastered'
-  `).get(accountId, language) as { cnt: number }
-  const wordsMastered = masteredRow?.cnt || 0
-
-  const dueRow = db.prepare(`
-    SELECT COUNT(*) as cnt
-    FROM progress p
-    JOIN words w ON w.id = p.word_id
-    WHERE w.account_id = ? AND w.language = ?
-      AND p.due_date <= ?
-  `).get(accountId, language, today) as { cnt: number }
-  const wordsDueToday = dueRow?.cnt || 0
-
-  const todayLearnedRow = db.prepare(`
-    SELECT COUNT(*) as cnt
-    FROM progress p
-    JOIN words w ON w.id = p.word_id
-    WHERE w.account_id = ? AND w.language = ?
-      AND substr(p.first_seen, 1, 10) = ?
-  `).get(accountId, language, today) as { cnt: number }
-  const wordsLearnedToday = todayLearnedRow?.cnt || 0
+  const totalWords = wordAgg?.totalWords || 0
+  const wordsLearned = wordAgg?.wordsLearned || 0
+  const wordsMastered = wordAgg?.wordsMastered || 0
+  const wordsDueToday = wordAgg?.wordsDueToday || 0
+  const wordsLearnedToday = wordAgg?.wordsLearnedToday || 0
+  const favoritesCount = wordAgg?.favoritesCount || 0
 
   const reviewsAgg = db.prepare(`
     SELECT SUM(reviews) as totalRev, SUM(correct) as totalCorr
@@ -110,11 +96,6 @@ export function getOverview(): StatsOverview {
   const overallAccuracy = totalReviews > 0 ? Math.round((totalCorrect / totalReviews) * 100) : 100
 
   const streakDays = getStreak()
-
-  const favRow = db
-    .prepare('SELECT COUNT(*) as cnt FROM words WHERE account_id = ? AND language = ? AND is_favorite = 1')
-    .get(accountId, language) as { cnt: number }
-  const favoritesCount = favRow?.cnt || 0
 
   // Calculate XP & Level
   const xp = (totalReviews * 10) + (wordsMastered * 50) + (streakDays * 25) + (favoritesCount * 5)

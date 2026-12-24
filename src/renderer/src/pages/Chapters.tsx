@@ -716,10 +716,10 @@ export const Chapters: React.FC = () => {
               <span>All Chapters</span>
             </button>
           )}
-          <h1 className="font-display text-3xl font-bold text-ink tracking-tight">
+          <h1 className="hidden md:block font-display text-3xl font-bold text-ink tracking-tight">
             {activeTab === 'chapters' && selectedChapter ? selectedChapter.name : 'Book Chapters & Roots'}
           </h1>
-          <p className="text-sm text-ink-muted mt-1">
+          <p className="hidden md:block text-sm text-ink-muted mt-1">
             {activeTab === 'chapters' && selectedChapter
               ? `${selectedChapter.book_name || 'Book'} · ${chapterWords.length} words`
               : 'Organize chapter-wise vocabulary, Greek/Latin roots, and word families'}

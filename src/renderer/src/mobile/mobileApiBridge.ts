@@ -194,12 +194,41 @@ function loadState(): MobileDbState {
   return init
 }
 
-function saveState(state: MobileDbState): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
-  } catch {
-    // Ignore quota errors
+let pendingSaveState: MobileDbState | null = null
+let pendingSaveTimer: number | null = null
+let flushHookInstalled = false
+
+function flushPendingSave(): void {
+  if (pendingSaveTimer !== null) {
+    window.clearTimeout(pendingSaveTimer)
+    pendingSaveTimer = null
   }
+  if (pendingSaveState) {
+    const target = pendingSaveState
+    pendingSaveState = null
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(target))
+    } catch {
+      // Ignore quota errors
+    }
+  }
+}
+
+function saveState(state: MobileDbState): void {
+  pendingSaveState = state
+  if (typeof window === 'undefined') {
+    flushPendingSave()
+    return
+  }
+  if (!flushHookInstalled) {
+    flushHookInstalled = true
+    window.addEventListener('pagehide', flushPendingSave)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushPendingSave()
+    })
+  }
+  if (pendingSaveTimer !== null) return
+  pendingSaveTimer = window.setTimeout(flushPendingSave, 60)
 }
 
 function getScope(state: MobileDbState) {

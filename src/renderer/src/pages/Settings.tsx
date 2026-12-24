@@ -92,7 +92,7 @@ export const Settings: React.FC = () => {
   const [testingConn, setTestingConn] = useState(false)
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false)
   const [updateFeedback, setUpdateFeedback] = useState<{ text: string; color?: string } | null>(null)
-  const [appVersion] = useState('1.3.0')
+  const [appVersion] = useState('1.4.0')
   const [dangerModal, setDangerModal] = useState<'clear' | 'uninstall' | null>(null)
   const [dangerConfirmText, setDangerConfirmText] = useState('')
   const [dangerWorking, setDangerWorking] = useState(false)
@@ -396,9 +396,9 @@ export const Settings: React.FC = () => {
     }`
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 sm:space-y-8 animate-in fade-in duration-150">
+    <div className="p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-4 sm:space-y-8 animate-in fade-in duration-150">
       {/* Header */}
-      <div>
+      <div className="hidden md:block">
         <h1 className="font-display text-3xl font-bold text-ink tracking-tight">Settings</h1>
         <p className="text-sm text-ink-muted mt-1">Customize study quotas, voice pronunciation, reminders, and backups</p>
       </div>

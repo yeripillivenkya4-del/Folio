@@ -217,3 +217,9 @@ button, a, [role="button"] {
     scroll-padding-bottom: 5.5rem;
   }
 }
+
+/* Skip off-screen layout & paint in large card grids */
+.perf-card-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}

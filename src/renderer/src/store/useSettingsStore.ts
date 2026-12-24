@@ -43,6 +43,8 @@ interface SettingsState {
   closeOnboardingModal: () => void
 }
 
+let inFlightSettingsPromise: Promise<void> | null = null
+
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   settings: DEFAULT_SETTINGS,
   accounts: [],
@@ -73,31 +75,36 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   loadSettings: async () => {
-    try {
-      set({ loading: true })
-      if (window.api) {
-        const [loaded, accounts, activeAccount, languageTracks] = await Promise.all([
-          window.api.getAllSettings(),
-          window.api.listAccounts?.().catch(() => []) ?? Promise.resolve([]),
-          window.api.getActiveAccount?.().catch(() => null) ?? Promise.resolve(null),
-          window.api.getLanguageTracks?.().catch(() => []) ?? Promise.resolve([])
-        ])
-        const merged = { ...DEFAULT_SETTINGS, ...loaded }
-        const needsOnboarding = merged.onboardingCompleted === false
-        set({
-          settings: merged,
-          accounts: Array.isArray(accounts) ? accounts : [],
-          activeAccount: activeAccount || null,
-          languageTracks: Array.isArray(languageTracks) ? languageTracks : [],
-          onboardingOpen: needsOnboarding,
-          onboardingMode: needsOnboarding ? 'initial' : 'new-account'
-        })
+    if (inFlightSettingsPromise) return inFlightSettingsPromise
+    inFlightSettingsPromise = (async () => {
+      try {
+        set({ loading: true })
+        if (window.api) {
+          const [loaded, accounts, activeAccount, languageTracks] = await Promise.all([
+            window.api.getAllSettings(),
+            window.api.listAccounts?.().catch(() => []) ?? Promise.resolve([]),
+            window.api.getActiveAccount?.().catch(() => null) ?? Promise.resolve(null),
+            window.api.getLanguageTracks?.().catch(() => []) ?? Promise.resolve([])
+          ])
+          const merged = { ...DEFAULT_SETTINGS, ...loaded }
+          const needsOnboarding = merged.onboardingCompleted === false
+          set({
+            settings: merged,
+            accounts: Array.isArray(accounts) ? accounts : [],
+            activeAccount: activeAccount || null,
+            languageTracks: Array.isArray(languageTracks) ? languageTracks : [],
+            onboardingOpen: needsOnboarding,
+            onboardingMode: needsOnboarding ? 'initial' : 'new-account'
+          })
+        }
+      } catch (err) {
+        console.error('Failed to load settings:', err)
+      } finally {
+        set({ loading: false })
+        inFlightSettingsPromise = null
       }
-    } catch (err) {
-      console.error('Failed to load settings:', err)
-    } finally {
-      set({ loading: false })
-    }
+    })()
+    return inFlightSettingsPromise
   },
 
   refreshWorkspace: async () => {

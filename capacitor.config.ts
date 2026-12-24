@@ -8,14 +8,14 @@ const config: CapacitorConfig = {
     androidScheme: 'https'
   },
   android: {
-    backgroundColor: '#0C0E0D',
+    backgroundColor: '#0A0D0B',
     allowMixedContent: true
   },
   plugins: {
     StatusBar: {
       overlaysWebView: false,
       style: 'DARK',
-      backgroundColor: '#0C0E0D'
+      backgroundColor: '#0A0D0B'
     }
   }
 }

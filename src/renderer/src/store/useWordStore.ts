@@ -26,6 +26,9 @@ interface WordState {
   submitReview: (wordId: number, quality: number, mode?: string) => Promise<any>
 }
 
+let inFlightDuePromise: Promise<void> | null = null
+let searchSeq = 0
+
 export const useWordStore = create<WordState>((set, get) => ({
   todayWords: [],
   dueReviews: [],
@@ -54,20 +57,26 @@ export const useWordStore = create<WordState>((set, get) => ({
   },
 
   loadDueReviews: async () => {
-    try {
-      set({ loadingDue: true })
-      if (window.api) {
-        const words = await window.api.getDueReviews()
-        set({ dueReviews: words })
+    if (inFlightDuePromise) return inFlightDuePromise
+    inFlightDuePromise = (async () => {
+      try {
+        set({ loadingDue: true })
+        if (window.api) {
+          const words = await window.api.getDueReviews()
+          set({ dueReviews: words })
+        }
+      } catch (err) {
+        console.error('Failed to load due reviews:', err)
+      } finally {
+        set({ loadingDue: false })
+        inFlightDuePromise = null
       }
-    } catch (err) {
-      console.error('Failed to load due reviews:', err)
-    } finally {
-      set({ loadingDue: false })
-    }
+    })()
+    return inFlightDuePromise
   },
 
   searchLibrary: async (query, level, status, pack, chapter) => {
+    const reqSeq = ++searchSeq
     try {
       const q = query !== undefined ? query : get().searchQuery
       const l = level !== undefined ? level : get().selectedLevel
@@ -86,7 +95,9 @@ export const useWordStore = create<WordState>((set, get) => ({
 
       if (window.api) {
         const words = await window.api.searchWords(q, l, s, p, c)
-        set({ libraryWords: words })
+        if (reqSeq === searchSeq) {
+          set({ libraryWords: words })
+        }
       }
     } catch (err) {
       console.error('Failed to search words library:', err)

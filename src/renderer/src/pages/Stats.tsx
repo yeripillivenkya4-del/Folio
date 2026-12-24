@@ -197,16 +197,16 @@ export const Stats: React.FC = () => {
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-150">
+    <div className="p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-4 sm:space-y-6 animate-in fade-in duration-150">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-line">
-        <div>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 pb-2.5 md:pb-4 md:border-b border-line">
+        <div className="hidden md:block">
           <h1 className="font-display text-3xl font-bold text-ink tracking-tight">Progress &amp; Analytics</h1>
           <p className="text-xs text-ink-muted mt-1 font-mono uppercase tracking-wider">
             Vocabulary retention · Study velocity · Mastery distribution
           </p>
         </div>
-        <div className="flex items-center gap-1.5 bg-bg-alt border border-line p-1 rounded-lg self-start sm:self-auto">
+        <div className="w-full sm:w-auto grid grid-cols-4 sm:flex items-center gap-1.5 bg-bg-alt border border-line p-1 rounded-xl sm:rounded-lg">
           {[7, 14, 30, 90].map((days) => (
             <button
               key={days}

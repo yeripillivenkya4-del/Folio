@@ -40,9 +40,9 @@ module.exports = {
         glow: '0 0 32px rgba(255,255,255,0.08)'
       },
       backgroundImage: {
-        'grad-gold': 'linear-gradient(135deg, #F4EFE4 0%, #DFD8C5 55%, #C8C1AA 100%)',
-        'grad-card': 'linear-gradient(160deg, #3F5127 0%, #28331B 100%)',
-        'grad-streak': 'linear-gradient(135deg, #4F6332, #28331B)'
+        'grad-gold': 'linear-gradient(135deg, #FBF4E4 0%, #ECD8AE 55%, #D9BC82 100%)',
+        'grad-card': 'linear-gradient(160deg, #2D5A3D 0%, #1B3826 100%)',
+        'grad-streak': 'linear-gradient(135deg, #3E7351, #22462F)'
       }
     }
   },

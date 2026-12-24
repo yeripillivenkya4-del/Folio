@@ -619,10 +619,10 @@ export const Stories: React.FC = () => {
   const isBusy = loading || loadingOnline
 
   return (
-    <div className="p-4 sm:p-6 lg:p-7 max-w-7xl mx-auto space-y-5 animate-in fade-in duration-150">
+    <div className="p-3.5 sm:p-6 lg:p-7 max-w-7xl mx-auto space-y-4 sm:space-y-5 animate-in fade-in duration-150">
       {/* Header Row */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-line">
-        <div>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-3 md:pb-4 md:border-b border-line">
+        <div className="hidden md:block">
           <h1 className="font-display text-3xl font-bold text-ink tracking-tight">Context Stories</h1>
           <p className="text-sm text-ink-muted mt-1">
             Read real-world articles, weave AI stories from your deck, and click any word to look it up

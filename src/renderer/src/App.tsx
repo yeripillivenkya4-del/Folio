@@ -34,6 +34,7 @@ export const App: React.FC = () => {
   const { loadStats } = useStatsStore()
   const { loadDueReviews } = useWordStore()
   const [commandOpen, setCommandOpen] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const lastSyncRef = useRef<number>(0)
   const mainRef = useRef<HTMLElement>(null)
@@ -71,6 +72,15 @@ export const App: React.FC = () => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setCommandOpen(prev => !prev)
+        return
+      }
+      const tag = (e.target as HTMLElement | null)?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+      if (e.key === '?') {
+        e.preventDefault()
+        setShortcutsOpen(prev => !prev)
+      } else if (e.key === 'Escape') {
+        setShortcutsOpen(false)
       }
     }
     window.addEventListener('keydown', handleKeyDown)
@@ -84,7 +94,7 @@ export const App: React.FC = () => {
       settings.theme === 'light' ||
       (settings.theme === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches)
     StatusBar.setStyle({ style: isLight ? Style.Light : Style.Dark }).catch(() => {})
-    StatusBar.setBackgroundColor({ color: isLight ? '#FAF8F5' : '#0C0E0D' }).catch(() => {})
+    StatusBar.setBackgroundColor({ color: isLight ? '#F8F7F4' : '#0A0D0B' }).catch(() => {})
   }, [settings.theme])
 
   useEffect(() => {
@@ -179,6 +189,44 @@ export const App: React.FC = () => {
       <Suspense fallback={null}>
         {commandOpen && (
           <CommandPalette isOpen={commandOpen} onClose={() => setCommandOpen(false)} />
+        )}
+        {shortcutsOpen && (
+          <div
+            className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setShortcutsOpen(false)}
+          >
+            <div
+              className="w-full max-w-md bg-surface border border-line rounded-2xl p-5 shadow-deep space-y-3"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-line pb-2.5">
+                <h3 className="font-display text-base font-bold text-ink">Keyboard Shortcuts</h3>
+                <button
+                  type="button"
+                  onClick={() => setShortcutsOpen(false)}
+                  className="text-xs font-mono text-ink-muted hover:text-ink"
+                >
+                  Esc
+                </button>
+              </div>
+              <div className="space-y-2 text-xs">
+                {[
+                  ['Ctrl + K', 'Open Command Palette & Quick Search'],
+                  ['Space', 'Flip Flashcard / Advance Quiz'],
+                  ['1 – 4', 'Rate Recall (Again / Hard / Good / Easy) or Pick Quiz Option'],
+                  ['Ctrl + Shift + Space', 'Global Quick Capture (Desktop)'],
+                  ['?', 'Toggle this Shortcuts Guide']
+                ].map(([key, desc]) => (
+                  <div key={key} className="flex items-center justify-between gap-3 py-1">
+                    <span className="text-ink-muted">{desc}</span>
+                    <kbd className="kbd-cap px-2 py-0.5 rounded text-[11px] text-ink whitespace-nowrap">
+                      {key}
+                    </kbd>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         )}
         <OnboardingModal />
         <UpdateReceiverToast />

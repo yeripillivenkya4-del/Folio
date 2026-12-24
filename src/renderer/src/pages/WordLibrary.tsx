@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react'
-import { Search, Plus, Library, Loader2, Upload, Download, CheckSquare, Square, Star, Trash2, BookOpen, Sparkles, LayoutGrid, Table2, Volume2, Edit3 } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Search, Plus, Library, Loader2, Upload, Download, CheckSquare, Square, Star, Trash2, BookOpen, Sparkles, LayoutGrid, Table2, Volume2, Edit3, SlidersHorizontal, X } from 'lucide-react'
 import { useSpeech } from '../hooks/useSpeech'
 import { triggerHaptic } from '../mobile/haptics'
 import { useWordStore } from '../store/useWordStore'
@@ -45,7 +46,17 @@ export const WordLibrary: React.FC = () => {
   const [exportingAnki, setExportingAnki] = useState(false)
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards')
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
+  const [deletedUndoWord, setDeletedUndoWord] = useState<Word | null>(null)
+  const undoTimerRef = React.useRef<number | null>(null)
   const { speak } = useSpeech()
+
+  const activeMobileFilterCount =
+    (packFilter !== 'ALL' ? 1 : 0) +
+    (chapterFilter !== 'ALL' ? 1 : 0) +
+    (status !== 'ALL' ? 1 : 0) +
+    (sortBy !== 'newest' ? 1 : 0) +
+    (onlyIncomplete ? 1 : 0)
 
   const handleExportAnki = async () => {
     if (!window.api?.exportAnkiDeck) return
@@ -225,15 +236,44 @@ export const WordLibrary: React.FC = () => {
   }
 
   const handleDelete = useCallback(async (id: number) => {
-    if (window.confirm('Delete this word from your library?')) {
-      await deleteWord(id)
+    const target = libraryWords.find((w) => w.id === id) || null
+    triggerHaptic('warning')
+    await deleteWord(id)
+    if (target) {
+      if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current)
+      setDeletedUndoWord(target)
+      undoTimerRef.current = window.setTimeout(() => {
+        setDeletedUndoWord(null)
+      }, 5000)
     }
-  }, [deleteWord])
+  }, [deleteWord, libraryWords])
+
+  const handleUndoDelete = async () => {
+    if (!deletedUndoWord) return
+    const w = deletedUndoWord
+    setDeletedUndoWord(null)
+    if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current)
+    await addWord({
+      word: w.word,
+      phonetic: w.phonetic,
+      part_of_speech: w.part_of_speech,
+      meaning: w.meaning,
+      translation: w.translation,
+      example: w.example,
+      level: w.level,
+      pack: w.pack,
+      chapter: w.chapter,
+      roots: w.roots,
+      related_words: w.related_words,
+      mnemonic: w.mnemonic
+    })
+    triggerHaptic('success')
+  }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 sm:space-y-8 animate-in fade-in duration-150">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-line">
+    <div className="p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-3.5 sm:space-y-6 animate-in fade-in duration-150">
+      {/* Top Header (Desktop >= md; Mobile uses TitleBar + FAB) */}
+      <div className="hidden md:flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-line">
         <div>
           <h1 className="font-display text-3xl font-bold text-ink tracking-tight">
             Word Library
@@ -299,8 +339,64 @@ export const WordLibrary: React.FC = () => {
         </div>
       )}
 
-      {/* Filters & Search Row */}
-      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between bg-surface border border-line rounded-xl p-3">
+      {/* Mobile-First Search + Filter Sheet Trigger + CEFR Pill Rail (< md) */}
+      <div className="md:hidden space-y-2.5">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search words, meanings..."
+              className="w-full h-11 bg-surface border border-line rounded-2xl pl-10 pr-3.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light')
+              setMobileFilterOpen(true)
+            }}
+            className={`relative h-11 px-3.5 rounded-2xl border text-xs font-semibold flex items-center gap-1.5 flex-shrink-0 active:scale-95 transition-transform ${
+              activeMobileFilterCount > 0
+                ? 'bg-accent text-accent-contrast border-accent'
+                : 'bg-surface border-line text-ink'
+            }`}
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+            <span>Filters</span>
+            {activeMobileFilterCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-surface text-accent text-[10px] font-mono font-bold">
+                {activeMobileFilterCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          {CEFR_LEVELS.map((lvl) => (
+            <button
+              key={lvl}
+              type="button"
+              onClick={() => {
+                triggerHaptic('light')
+                setLevel(lvl)
+              }}
+              className={`px-3 py-1.5 rounded-full text-xs font-mono font-semibold border whitespace-nowrap flex-shrink-0 active:scale-95 transition-all ${
+                level === lvl
+                  ? 'bg-accent text-accent-contrast border-accent'
+                  : 'bg-surface border-line text-ink-muted'
+              }`}
+            >
+              {lvl === 'ALL' ? 'All Levels' : lvl}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Desktop Filters & Search Row (>= md) */}
+      <div className="hidden md:flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between bg-surface border border-line rounded-xl p-3">
         {/* Search Input */}
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -563,7 +659,50 @@ export const WordLibrary: React.FC = () => {
           </div>
 
           {viewMode === 'table' ? (
-            <div className="bento-card rounded-2xl overflow-x-auto">
+            <>
+              {/* Native Mobile Compact Dictionary List (< sm) */}
+              <div className="sm:hidden divide-y divide-line rounded-2xl bg-surface border border-line overflow-hidden">
+                {sortedWords.slice(0, visibleCount).map((word) => {
+                  const isSelected = selectedIds.has(word.id)
+                  return (
+                    <div
+                      key={word.id}
+                      onClick={() => (selectMode ? toggleSelectId(word.id) : handleOpenEdit(word))}
+                      className={`p-3.5 flex items-center gap-3 active:bg-bg-alt transition-colors ${
+                        isSelected ? 'bg-accent/10' : ''
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          triggerHaptic('light')
+                          speak(word.word)
+                        }}
+                        className="w-9 h-9 rounded-xl bg-bg-alt border border-line flex items-center justify-center text-ink-muted hover:text-ink flex-shrink-0"
+                        aria-label={`Pronounce ${word.word}`}
+                      >
+                        <Volume2 className="w-4 h-4" />
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-display font-bold text-sm text-ink capitalize truncate">
+                            {word.word}
+                          </span>
+                          <span className="px-1.5 py-0.5 rounded bg-bg-alt border border-line text-[9px] font-mono font-semibold text-ink-2 flex-shrink-0">
+                            {word.level || 'A1'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-ink-muted truncate mt-0.5">{word.meaning}</p>
+                      </div>
+                      <Edit3 className="w-3.5 h-3.5 text-ink-muted flex-shrink-0" />
+                    </div>
+                  )
+                })}
+              </div>
+
+              {/* Desktop Table View (>= sm) */}
+              <div className="hidden sm:block bento-card rounded-2xl overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-line text-[10px] font-mono uppercase tracking-widest text-ink-muted bg-bg-alt/60">
@@ -663,6 +802,7 @@ export const WordLibrary: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            </>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
               {sortedWords.slice(0, visibleCount).map((word) => {
@@ -671,7 +811,11 @@ export const WordLibrary: React.FC = () => {
                   <div
                     key={word.id}
                     onClick={selectMode ? () => toggleSelectId(word.id) : undefined}
-                    className={selectMode ? `relative cursor-pointer rounded-xl transition-all ${isSelected ? 'ring-2 ring-ink' : 'opacity-80 hover:opacity-100'}` : ''}
+                    className={
+                      selectMode
+                        ? `perf-card-auto relative cursor-pointer rounded-xl transition-all ${isSelected ? 'ring-2 ring-ink' : 'opacity-80 hover:opacity-100'}`
+                        : 'perf-card-auto'
+                    }
                   >
                     {selectMode && (
                       <div className="absolute top-2.5 left-2.5 z-20 px-1.5 py-0.5 rounded bg-accent text-accent-contrast text-[10px] font-mono font-bold">
@@ -715,6 +859,136 @@ export const WordLibrary: React.FC = () => {
         <Plus className="w-4 h-4" />
         <span>Add Word</span>
       </button>
+
+      {/* Mobile Filter & Import/Export Bottom Sheet */}
+      {mobileFilterOpen &&
+        createPortal(
+          <div
+            className="md:hidden fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-end"
+            onClick={() => setMobileFilterOpen(false)}
+          >
+            <div
+              className="w-full max-h-[85dvh] rounded-t-3xl bg-bg-alt border-t border-line flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="pt-2.5 pb-3 px-5 border-b border-line flex-shrink-0">
+                <div className="w-10 h-1 rounded-full bg-ink/25 mx-auto mb-2.5" />
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-ink">Filter &amp; Manage Library</h3>
+                  <button
+                    type="button"
+                    onClick={() => setMobileFilterOpen(false)}
+                    className="w-8 h-8 rounded-full bg-surface border border-line flex items-center justify-center text-ink-muted"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+              <div className="flex-1 overflow-y-auto p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-4">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <select
+                    value={packFilter}
+                    onChange={(e) => setPackFilter(e.target.value)}
+                    className="h-10 bg-surface border border-line text-ink text-xs rounded-xl px-3"
+                  >
+                    <option value="ALL">All Packs</option>
+                    {packs.map((p) => (
+                      <option key={p.pack} value={p.pack}>{p.label} ({p.totalWords})</option>
+                    ))}
+                  </select>
+                  <select
+                    value={chapterFilter}
+                    onChange={(e) => setChapterFilter(e.target.value)}
+                    className="h-10 bg-surface border border-line text-ink text-xs rounded-xl px-3"
+                  >
+                    <option value="ALL">All Chapters</option>
+                    {chapters.map((ch) => (
+                      <option key={ch.id} value={ch.name}>{ch.name} ({ch.totalWords})</option>
+                    ))}
+                  </select>
+                  <select
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value)}
+                    className="h-10 bg-surface border border-line text-ink text-xs rounded-xl px-3"
+                  >
+                    <option value="ALL">All Statuses</option>
+                    <option value="starred">Starred Favorites</option>
+                    <option value="new">New</option>
+                    <option value="learning">Learning</option>
+                    <option value="review">Due Review</option>
+                    <option value="mastered">Mastered</option>
+                  </select>
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as any)}
+                    className="h-10 bg-surface border border-line text-ink text-xs rounded-xl px-3"
+                  >
+                    <option value="newest">Sort: Newest</option>
+                    <option value="az">Sort: A – Z</option>
+                    <option value="reviews">Most Reviewed</option>
+                    <option value="weakest">Lowest Ease</option>
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setOnlyIncomplete((v) => !v)}
+                  className={`w-full h-10 rounded-xl border text-xs font-semibold transition-colors ${
+                    onlyIncomplete
+                      ? 'bg-accent text-accent-contrast border-accent'
+                      : 'bg-surface border-line text-ink'
+                  }`}
+                >
+                  {onlyIncomplete ? '✓ Showing Incomplete Words Only' : 'Show Incomplete Words Only'}
+                </button>
+
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-line">
+                  <label className="h-10 rounded-xl border border-line bg-surface text-xs font-medium text-ink flex items-center justify-center gap-1.5 cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Import</span>
+                    <input type="file" accept=".csv,.txt" onChange={handleCsvUpload} className="hidden" />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleExportFilteredCsv}
+                    className="h-10 rounded-xl border border-line bg-surface text-xs font-medium text-ink flex items-center justify-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>CSV</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportAnki}
+                    disabled={exportingAnki}
+                    className="h-10 rounded-xl border border-line bg-surface text-xs font-medium text-ink flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Anki</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Non-blocking Undo Delete Toast */}
+      {deletedUndoWord &&
+        createPortal(
+          <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.2rem)] md:bottom-6 left-1/2 -translate-x-1/2 z-[110] px-4 py-2.5 rounded-2xl bg-surface border border-line shadow-deep flex items-center gap-3 text-xs animate-in slide-in-from-bottom duration-150">
+            <span className="text-ink">
+              Removed <strong className="capitalize">{deletedUndoWord.word}</strong>
+            </span>
+            <button
+              type="button"
+              onClick={handleUndoDelete}
+              className="px-2.5 py-1 rounded-lg bg-accent text-accent-contrast font-semibold hover:opacity-90"
+            >
+              Undo
+            </button>
+          </div>,
+          document.body
+        )}
 
       {/* Add / Edit Word Modal */}
       {modalOpen && (

@@ -440,14 +440,14 @@ export const Packs: React.FC = () => {
               )}
             </div>
           ) : null}
-          <h1 className="font-display text-3xl font-bold text-ink tracking-tight">
+          <h1 className="hidden md:block font-display text-3xl font-bold text-ink tracking-tight">
             {selection
               ? isRootsPack && selectedRoot
                 ? `Root: ${rootGroups.find((g) => g.key === selectedRoot)?.root || selectedRoot}`
                 : selection.title
               : 'Word Packs & Folders'}
           </h1>
-          <p className="text-sm text-ink-muted mt-1">
+          <p className="hidden md:block text-sm text-ink-muted mt-1">
             {selection
               ? isRootsPack && !selectedRoot && !showAllRootWords
                 ? `${rootGroups.length} roots · ${words.length} words in this pack`
