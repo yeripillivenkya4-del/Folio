@@ -447,6 +447,9 @@ export function clearAllUserData(): { success: boolean; message: string } {
       db.prepare('DELETE FROM rss_feeds').run()
       db.prepare('DELETE FROM study_plans').run()
       db.prepare('DELETE FROM custom_milestones').run()
+      db.prepare('DELETE FROM etymology_roots').run()
+      db.prepare('DELETE FROM visual_thoughts').run()
+      db.prepare('DELETE FROM podcast_episodes').run()
     })
     tx()
 

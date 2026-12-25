@@ -565,6 +565,18 @@ export function runMigrations(): void {
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
     CREATE INDEX IF NOT EXISTS idx_podcast_scope ON podcast_episodes(account_id, language, id DESC);
+    CREATE TABLE IF NOT EXISTS etymology_roots (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      account_id INTEGER NOT NULL DEFAULT 1,
+      language TEXT NOT NULL DEFAULT 'en',
+      root_name TEXT NOT NULL,
+      root_meaning TEXT NOT NULL DEFAULT '',
+      origin TEXT NOT NULL DEFAULT 'Greek',
+      chapter TEXT NOT NULL DEFAULT '',
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(account_id, language, root_name, chapter)
+    );
+    CREATE INDEX IF NOT EXISTS idx_etymology_roots_scope ON etymology_roots(account_id, language, chapter);
     CREATE INDEX IF NOT EXISTS idx_progress_word_due ON progress(word_id, due_date);
     CREATE INDEX IF NOT EXISTS idx_review_log_word_date ON review_log(word_id, reviewed_at);
   `)

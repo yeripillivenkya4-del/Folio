@@ -1306,6 +1306,7 @@ export function installMobileApiBridge(): void {
     },
 
     getEtymologyRoots: async (chapterFilter?: string): Promise<RootEntry[]> => {
+      const { accountId, language } = getScope(state)
       let words = scopedWords(state).filter((w) => w.roots && w.roots.trim())
       if (chapterFilter && chapterFilter !== 'ALL') {
         words = words.filter((w) => (w.chapter || '').trim() === chapterFilter.trim())
@@ -1320,11 +1321,48 @@ export function installMobileApiBridge(): void {
           map.set(tok.bare, cur)
         }
       }
+      try {
+        const standalone = JSON.parse(localStorage.getItem('lexilearn_standalone_roots_v1') || '[]') as Array<{
+          accountId: number
+          language: string
+          rootName: string
+          rootMeaning: string
+          chapter: string
+        }>
+        for (const sr of standalone) {
+          if (sr.accountId !== accountId || sr.language !== language) continue
+          if (chapterFilter && chapterFilter !== 'ALL' && (sr.chapter || '').trim() !== chapterFilter.trim()) continue
+          const key = sr.rootName.trim().toLowerCase()
+          if (!key) continue
+          if (!map.has(key)) {
+            map.set(key, { root: sr.rootName.trim(), meaning: (sr.rootMeaning || '').trim(), words: [] })
+          }
+        }
+      } catch {
+        // Ignore
+      }
       return Array.from(map.values())
     },
 
     addRootToChapter: async (input: { chapterName: string; rootName: string; rootMeaning: string; words?: string[] }) => {
-      const token = `${input.rootName.trim()}${input.rootMeaning.trim() ? ` (${input.rootMeaning.trim()})` : ''}`
+      const { accountId, language } = getScope(state)
+      const cleanRoot = input.rootName.trim()
+      const cleanMeaning = input.rootMeaning.trim()
+      const cleanCh = (input.chapterName || '').trim() || 'Vocabulary Roots'
+      try {
+        const key = 'lexilearn_standalone_roots_v1'
+        const all = JSON.parse(localStorage.getItem(key) || '[]') as any[]
+        const idx = all.findIndex(
+          (r) => r.accountId === accountId && r.language === language && r.rootName.toLowerCase() === cleanRoot.toLowerCase() && r.chapter === cleanCh
+        )
+        const rec = { accountId, language, rootName: cleanRoot, rootMeaning: cleanMeaning, chapter: cleanCh }
+        if (idx >= 0) all[idx] = rec
+        else all.push(rec)
+        localStorage.setItem(key, JSON.stringify(all))
+      } catch {
+        // Ignore
+      }
+      const token = `${cleanRoot}${cleanMeaning ? ` (${cleanMeaning})` : ''}`
       let added = 0
       let updated = 0
       for (const wStr of input.words || []) {
@@ -1357,7 +1395,21 @@ export function installMobileApiBridge(): void {
     decomposeWordRoots: async (word: string) => ({ rootsString: '', components: dissectLocal(word).map((s) => ({ root: s.text, meaning: s.meaning })) }),
 
     deleteRoot: async (rootName: string, mode: 'unlink' | 'delete_words' = 'unlink', chapterFilter?: string) => {
+      const { accountId, language } = getScope(state)
       const targetBare = rootName.replace(/\([^)]*\)/g, '').trim().toLowerCase()
+      try {
+        const key = 'lexilearn_standalone_roots_v1'
+        const all = JSON.parse(localStorage.getItem(key) || '[]') as any[]
+        const next = all.filter((r) => {
+          if (r.accountId !== accountId || r.language !== language) return true
+          if (r.rootName.trim().toLowerCase() !== targetBare) return true
+          if (chapterFilter && chapterFilter !== 'ALL' && (r.chapter || '').trim() !== chapterFilter.trim()) return true
+          return false
+        })
+        localStorage.setItem(key, JSON.stringify(next))
+      } catch {
+        // Ignore
+      }
       let affectedWords = 0
       let deletedWords = 0
       const matching = scopedWords(state).filter((w) => {

@@ -820,6 +820,32 @@ export function getEtymologyRoots(chapterFilter?: string): RootEntry[] {
     }
   }
 
+  // Also include standalone roots saved without attached words
+  let standaloneSql = `
+    SELECT root_name, root_meaning
+    FROM etymology_roots
+    WHERE account_id = ? AND language = ?
+  `
+  const standaloneParams: any[] = [accountId, language]
+  if (chapterFilter && chapterFilter !== 'ALL') {
+    standaloneSql += ` AND TRIM(chapter) = ?`
+    standaloneParams.push(chapterFilter.trim())
+  }
+  const standaloneRows = db.prepare(standaloneSql).all(...standaloneParams) as Array<{
+    root_name: string
+    root_meaning: string
+  }>
+  for (const sr of standaloneRows) {
+    const rName = (sr.root_name || '').trim()
+    const key = rName.toLowerCase()
+    if (!key) continue
+    if (!rootMap.has(key)) {
+      rootMap.set(key, { root: rName, meaning: (sr.root_meaning || '').trim(), words: [] })
+    } else if (!rootMap.get(key)!.meaning && sr.root_meaning) {
+      rootMap.get(key)!.meaning = sr.root_meaning.trim()
+    }
+  }
+
   return Array.from(rootMap.values()).sort((a, b) => b.words.length - a.words.length)
 }
 
@@ -846,6 +872,15 @@ export function addRootToChapter(
 
   const rootToken = cleanMeaning ? `${cleanRoot} (${cleanMeaning})` : cleanRoot
   const wordList = Array.isArray(words) ? words.map((w) => w.trim()).filter(Boolean) : []
+
+  // Persist standalone root record so root-only saves (0 words) are preserved
+  db.prepare(`
+    INSERT INTO etymology_roots (account_id, language, root_name, root_meaning, origin, chapter)
+    VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(account_id, language, root_name, chapter) DO UPDATE SET
+      root_meaning = CASE WHEN excluded.root_meaning != '' THEN excluded.root_meaning ELSE etymology_roots.root_meaning END,
+      origin = excluded.origin
+  `).run(accountId, language, cleanRoot, cleanMeaning, (origin || 'Greek').trim(), cleanCh || 'Vocabulary Roots')
 
   let updated = 0
   let added = 0
@@ -1114,6 +1149,17 @@ export function deleteRoot(
       .map((t) => t.replace(/\([^)]*\)/g, '').split(/[:=]/)[0].trim().toLowerCase())
     return tokens.includes(targetBare)
   })
+
+  // Remove standalone root record if present
+  if (chapterFilter && chapterFilter !== 'ALL') {
+    db.prepare(
+      `DELETE FROM etymology_roots WHERE account_id = ? AND language = ? AND LOWER(TRIM(root_name)) = ? AND TRIM(chapter) = ?`
+    ).run(accountId, language, targetBare, chapterFilter.trim())
+  } else {
+    db.prepare(
+      `DELETE FROM etymology_roots WHERE account_id = ? AND language = ? AND LOWER(TRIM(root_name)) = ?`
+    ).run(accountId, language, targetBare)
+  }
 
   if (matching.length === 0) return { affectedWords: 0, deletedWords: 0 }
 
