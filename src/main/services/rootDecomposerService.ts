@@ -303,23 +303,4 @@ export async function decomposeEtymologyRoots(word: string): Promise<RootDecompo
   return { rootsString: '', components: [] }
 }
 
-/**
- * Dynamic CEFR Level estimation based strictly on live Datamuse corpus frequency
- * (real Google Books / Corpus of Contemporary American English frequency tag `f:`).
- */
-export function estimateCefrLevel(word: string, frequency?: number): CEFRLevel {
-  const clean = (word || '').trim().toLowerCase()
-  if (!clean) return 'A1'
-
-  // Frequency metric from live Datamuse / corpus (per million words)
-  if (frequency !== undefined && frequency !== null && !isNaN(frequency)) {
-    if (frequency > 60) return 'A1'
-    if (frequency > 20) return 'A2'
-    if (frequency > 5) return 'B1'
-    if (frequency > 1.2) return 'B2'
-    if (frequency > 0.15) return 'C1'
-    return 'C2'
-  }
-
-  return 'B1'
-}
+export { estimateCefrLevel } from '../../shared/cefr'

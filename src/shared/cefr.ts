@@ -15,12 +15,12 @@ export function estimateCefrLevel(word: string, frequencyPerMillion?: number): C
   if (!clean) return 'B1'
   if (EASY_CORE_WORDS.has(clean)) return 'A1'
 
-  if (typeof frequencyPerMillion === 'number' && frequencyPerMillion > 0) {
-    if (frequencyPerMillion >= 80) return 'A1'
-    if (frequencyPerMillion >= 25) return 'A2'
-    if (frequencyPerMillion >= 8) return 'B1'
-    if (frequencyPerMillion >= 2) return 'B2'
-    if (frequencyPerMillion >= 0.4) return 'C1'
+  if (typeof frequencyPerMillion === 'number' && !Number.isNaN(frequencyPerMillion) && frequencyPerMillion >= 0) {
+    if (frequencyPerMillion >= 30) return 'A1'
+    if (frequencyPerMillion >= 8) return 'A2'
+    if (frequencyPerMillion >= 2.5) return 'B1'
+    if (frequencyPerMillion >= 0.8) return 'B2'
+    if (frequencyPerMillion >= 0.15) return 'C1'
     return 'C2'
   }
 
