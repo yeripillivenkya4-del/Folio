@@ -503,7 +503,7 @@ export function runMigrations(): void {
     const updRoots = db.prepare(`UPDATE words SET roots = ? WHERE id = ?`)
     for (const row of rowsWithRoots) {
       const cleaned = row.roots
-        .split(/[;,]/)
+        .split(/[;,](?![^(]*\))/)
         .map((t) => t.trim())
         .filter((t) => {
           if (!t) return false

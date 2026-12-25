@@ -71,7 +71,7 @@ export async function fetchWordConstellation(rawWord: string): Promise<WordConst
   // 1. Add SQLite shared-root siblings first (local etymology links)
   if (centerEntry?.roots && centerEntry.roots.trim()) {
     const rootTokens = centerEntry.roots
-      .split(/[;,]/)
+      .split(/[;,](?![^(]*\))/)
       .map((t) => t.replace(/\([^)]*\)/g, '').split(/[:=]/)[0].trim().toLowerCase())
       .filter((t) => t.length >= 2)
 

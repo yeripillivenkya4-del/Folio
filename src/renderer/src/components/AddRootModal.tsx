@@ -90,18 +90,20 @@ export const AddRootModal: React.FC<AddRootModalProps> = ({
     try {
       setIsLookingUpRoot(true)
       setErrorMsg(null)
+      let foundMeaning = ''
       // Query live dictionary / Wiktionary for this root
       if (window.api?.lookupWord) {
         const res = await window.api.lookupWord(clean)
         if (res?.meaning) {
-          setRootMeaning(res.meaning.slice(0, 80))
+          foundMeaning = res.meaning.slice(0, 80)
+          setRootMeaning(foundMeaning)
         }
       }
       if (window.api?.decomposeWordRoots) {
         const decomp = await window.api.decomposeWordRoots(clean)
         if (decomp?.components && decomp.components.length > 0) {
           const comp = decomp.components[0]
-          if (comp.meaning && !rootMeaning) setRootMeaning(comp.meaning)
+          if (comp.meaning && !foundMeaning && !rootMeaning.trim()) setRootMeaning(comp.meaning)
           if (comp.origin) {
             const org = comp.origin.toLowerCase()
             if (org.includes('greek')) setOrigin('Greek')

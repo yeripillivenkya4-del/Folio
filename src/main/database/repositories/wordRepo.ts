@@ -2,6 +2,7 @@ import { getDb } from '../connection'
 import { getActiveScope } from './accountRepo'
 import { Word, PackSummary, CustomFolder, ChapterSummary, RootEntry } from '../../../shared/types'
 import { decomposeEtymologyRoots, estimateCefrLevel } from '../../services/rootDecomposerService'
+import { splitRootTokens } from '../../../shared/roots'
 
 export function searchWords(query = '', level?: string, status?: string, pack?: string, chapter?: string): Word[] {
   const db = getDb()
@@ -782,7 +783,7 @@ export function getEtymologyRoots(chapterFilter?: string): RootEntry[] {
 
   for (const w of wordsWithRoots) {
     const tokens = (w.roots || '')
-      .split(/[;,]/)
+      .split(/[;,](?![^(]*\))/)
       .map((t) => t.trim())
       .filter(Boolean)
 
@@ -899,7 +900,7 @@ export function addRootToChapter(
         } else if (!curRoots.toLowerCase().includes(cleanRoot.toLowerCase())) {
           newRoots = `${curRoots}; ${rootToken}`
         } else if (cleanMeaning && !curRoots.includes(`(${cleanMeaning})`)) {
-          const tokens = curRoots.split(/[;,]/).map((t) => t.trim()).filter(Boolean)
+          const tokens = splitRootTokens(curRoots)
           const updatedTokens = tokens.map((t) => {
             const bare = t.replace(/\s*\([^)]*\)/, '').trim().toLowerCase()
             return bare === cleanRoot.toLowerCase() ? rootToken : t
@@ -1088,10 +1089,7 @@ export function bulkActionWords(
 }
 
 function stripRootTokenFromList(rootsStr: string, targetRootBare: string): string {
-  const tokens = (rootsStr || '')
-    .split(/[;,]/)
-    .map((t) => t.trim())
-    .filter(Boolean)
+  const tokens = splitRootTokens(rootsStr)
 
   const remaining = tokens.filter((token) => {
     const bare = token.replace(/\([^)]*\)/g, '').split(/[:=]/)[0].trim().toLowerCase()
@@ -1144,8 +1142,7 @@ export function deleteRoot(
 
   const candidates = db.prepare(sql).all(...params) as Array<{ id: number; roots: string }>
   const matching = candidates.filter((row) => {
-    const tokens = (row.roots || '')
-      .split(/[;,]/)
+    const tokens = splitRootTokens(row.roots)
       .map((t) => t.replace(/\([^)]*\)/g, '').split(/[:=]/)[0].trim().toLowerCase())
     return tokens.includes(targetBare)
   })

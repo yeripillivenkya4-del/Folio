@@ -4,6 +4,7 @@ import { X, Search, Loader2, Save, Sparkles, Check } from 'lucide-react'
 import { Word, ChapterSummary, RootEntry } from '../../../shared/types'
 import { CEFR_LEVELS } from '../../../shared/constants'
 import { estimateCefrLevel } from '../../../shared/cefr'
+import { splitRootTokens } from '../../../shared/roots'
 import { resolveLanguageOption } from '../../../shared/languages'
 import { useSettingsStore } from '../store/useSettingsStore'
 
@@ -202,16 +203,20 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
               // Ignore
             }
           }
-          if (result.translation) setTranslation(result.translation)
+          if (result.translation && (!translationManual || !translation.trim())) {
+            setTranslation(result.translation)
+          }
           if (result.synonyms && !relatedWords.trim()) setRelatedWords(result.synonyms)
           if (result.level) {
             setLevel(result.level)
             setLevelManual(true)
           }
           if (result.roots) {
-            setRoots(result.roots)
-            // Parse tokens for chips
-            const tokens = result.roots.split(/[;,]/).map((t) => t.trim()).filter(Boolean)
+            if (!roots.trim() && !defaultRoots.trim()) {
+              setRoots(result.roots)
+            }
+            // Parse tokens for optional clickable chips (split only outside parentheses)
+            const tokens = result.roots.split(/[;,](?![^(]*\))/).map((t) => t.trim()).filter(Boolean)
             const chips = tokens.map((token) => {
               const m = /^([^(]+)\(([^)]+)\)$/.exec(token)
               return m ? { root: m[1].trim(), meaning: m[2].trim() } : { root: token, meaning: '' }
@@ -522,9 +527,7 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({
                             type="button"
                             onClick={() => {
                               if (isAttached) {
-                                const remaining = roots
-                                  .split(/[;,]/)
-                                  .map((t) => t.trim())
+                                const remaining = splitRootTokens(roots)
                                   .filter((t) => !t.toLowerCase().includes(r.root.toLowerCase()))
                                   .join('; ')
                                 setRoots(remaining)

@@ -334,7 +334,7 @@ function stripHtml(html: string): string {
 
 function parseRootTokens(rootsStr: string): Array<{ bare: string; full: string; meaning: string }> {
   return (rootsStr || '')
-    .split(/[;,]/)
+    .split(/[;,](?![^(]*\))/)
     .map((t) => t.trim())
     .filter(Boolean)
     .map((full) => {

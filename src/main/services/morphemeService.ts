@@ -212,7 +212,7 @@ export function dissectWordMorphemes(
   // 1. First extract any explicitly recorded roots in SQLite
   const explicitRootTokens: Array<{ name: string; meaning: string }> = []
   if (storedRoots && storedRoots.trim()) {
-    const rawTokens = storedRoots.split(/[;,]/)
+    const rawTokens = storedRoots.split(/[;,](?![^(]*\))/)
     for (const t of rawTokens) {
       const match = /^([^(]+)(?:\(([^)]+)\))?/.exec(t.trim())
       if (match) {

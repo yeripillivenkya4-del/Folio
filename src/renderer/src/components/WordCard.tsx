@@ -310,7 +310,7 @@ const WordCardInner: React.FC<WordCardProps> = ({ word, onEdit, onDelete }) => {
             {word.roots && (
               <div className="flex flex-wrap gap-1">
                 {word.roots
-                  .split(/[;,]/)
+                  .split(/[;,](?![^(]*\))/)
                   .map((t) => t.trim())
                   .filter(Boolean)
                   .map((rootToken, i) => (
