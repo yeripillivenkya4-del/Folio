@@ -431,33 +431,67 @@ function dissectLocal(rawWord: string, storedRoots?: string, meaning?: string): 
   return segs
 }
 
+const MOBILE_TRANSLATE_CACHE = new Map<string, { value: string; expiresAt: number }>()
+const MOBILE_TRANSLATE_INFLIGHT = new Map<string, Promise<string>>()
+
 async function translateLive(text: string, sl: string, tl: string): Promise<string> {
-  if (!text.trim() || !tl || sl === tl) return ''
-  try {
-    const res = await fetch(
-      `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${encodeURIComponent(sl)}|${encodeURIComponent(tl)}`
-    )
-    if (res.ok) {
-      const data = await res.json()
-      const tr = String(data?.responseData?.translatedText || '').trim()
-      if (tr && tr.toLowerCase() !== text.toLowerCase() && !/MYMEMORY WARNING/i.test(tr)) return tr
+  const clean = text.trim()
+  if (!clean || !tl || sl === tl) return ''
+  const key = `${sl}:${tl}:${clean.toLowerCase()}`
+
+  const cached = MOBILE_TRANSLATE_CACHE.get(key)
+  if (cached && cached.expiresAt > Date.now()) return cached.value
+  if (cached) MOBILE_TRANSLATE_CACHE.delete(key)
+
+  const pending = MOBILE_TRANSLATE_INFLIGHT.get(key)
+  if (pending) return pending
+
+  const task = (async (): Promise<string> => {
+    let result = ''
+    try {
+      const res = await fetch(
+        `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=${encodeURIComponent(sl)}|${encodeURIComponent(tl)}`
+      )
+      if (res.ok) {
+        const data = await res.json()
+        const tr = String(data?.responseData?.translatedText || '').trim()
+        if (tr && tr.toLowerCase() !== clean.toLowerCase() && !/MYMEMORY WARNING/i.test(tr)) {
+          result = tr
+        }
+      }
+    } catch {
+      // Fallback below
     }
-  } catch {
-    // Fallback below
-  }
-  try {
-    const res = await fetch(
-      `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(text)}`
-    )
-    if (res.ok) {
-      const data = await res.json()
-      const joined = (Array.isArray(data?.[0]) ? data[0] : []).map((s: any) => String(s?.[0] || '')).join('').trim()
-      if (joined && joined.toLowerCase() !== text.toLowerCase()) return joined
+    if (!result) {
+      try {
+        const res = await fetch(
+          `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(clean)}`
+        )
+        if (res.ok) {
+          const data = await res.json()
+          const joined = (Array.isArray(data?.[0]) ? data[0] : []).map((s: any) => String(s?.[0] || '')).join('').trim()
+          if (joined && joined.toLowerCase() !== clean.toLowerCase()) {
+            result = joined
+          }
+        }
+      } catch {
+        // Ignore
+      }
     }
-  } catch {
-    // Ignore
-  }
-  return ''
+    if (result) {
+      if (MOBILE_TRANSLATE_CACHE.size >= 300) {
+        const oldest = MOBILE_TRANSLATE_CACHE.keys().next().value
+        if (oldest !== undefined) MOBILE_TRANSLATE_CACHE.delete(oldest)
+      }
+      MOBILE_TRANSLATE_CACHE.set(key, { value: result, expiresAt: Date.now() + 30 * 60 * 1000 })
+    }
+    return result
+  })().finally(() => {
+    MOBILE_TRANSLATE_INFLIGHT.delete(key)
+  })
+
+  MOBILE_TRANSLATE_INFLIGHT.set(key, task)
+  return task
 }
 
 export function installMobileApiBridge(): void {
@@ -589,19 +623,36 @@ export function installMobileApiBridge(): void {
       return state.words.length < before
     },
 
-    lookupWord: async (word: string, overrideLang?: string) => {
-      const clean = word.trim().toLowerCase()
-      if (!clean) return null
-      const { language, settings } = getScope(state)
-      const sl = resolveLanguageOption(overrideLang || language).code
-      const nativeMeta = resolveLanguageOption(settings.nativeLanguage || 'Telugu')
-      const tl = nativeMeta.code !== sl ? nativeMeta.code : ''
+    lookupWord: (() => {
+      const mobileLookupCache = new Map<string, { value: any; expiresAt: number }>()
+      const mobileInFlightLookups = new Map<string, Promise<any>>()
+      const TTL_MS = 15 * 60 * 1000
+      const MAX_ENTRIES = 200
 
-      let meaning = ''
-      let phonetic = ''
-      let part_of_speech = 'noun'
-      let example = ''
-      let synonyms: string[] = []
+      return async (word: string, overrideLang?: string) => {
+        const clean = word.trim().toLowerCase()
+        if (!clean) return null
+        const { language, settings } = getScope(state)
+        const sl = resolveLanguageOption(overrideLang || language).code
+        const nativeMeta = resolveLanguageOption(settings.nativeLanguage || 'Telugu')
+        const tl = nativeMeta.code !== sl ? nativeMeta.code : ''
+        const cacheKey = `${sl}:${tl}:${clean}`
+
+        const cached = mobileLookupCache.get(cacheKey)
+        if (cached && cached.expiresAt > Date.now()) {
+          return cached.value
+        }
+        if (cached) mobileLookupCache.delete(cacheKey)
+
+        const pending = mobileInFlightLookups.get(cacheKey)
+        if (pending) return pending
+
+        const task = (async () => {
+          let meaning = ''
+          let phonetic = ''
+          let part_of_speech = 'noun'
+          let example = ''
+          let synonyms: string[] = []
 
       if (sl === 'en') {
         try {
@@ -720,17 +771,35 @@ export function installMobileApiBridge(): void {
       if (!meaning && translation) meaning = `Term corresponding to "${translation}"`
       if (!meaning) return null
 
-      return {
-        word: clean,
-        phonetic,
-        part_of_speech,
-        meaning,
-        example,
-        translation: translation || undefined,
-        synonyms: synonyms.join(', ') || undefined,
-        level: estimateCefrLevel(clean, freq)
+          return {
+            word: clean,
+            phonetic,
+            part_of_speech,
+            meaning,
+            example,
+            translation: translation || undefined,
+            synonyms: synonyms.join(', ') || undefined,
+            level: estimateCefrLevel(clean, freq)
+          }
+        })()
+          .then((result) => {
+            if (result) {
+              if (mobileLookupCache.size >= MAX_ENTRIES) {
+                const oldest = mobileLookupCache.keys().next().value
+                if (oldest !== undefined) mobileLookupCache.delete(oldest)
+              }
+              mobileLookupCache.set(cacheKey, { value: result, expiresAt: Date.now() + TTL_MS })
+            }
+            return result
+          })
+          .finally(() => {
+            mobileInFlightLookups.delete(cacheKey)
+          })
+
+        mobileInFlightLookups.set(cacheKey, task)
+        return task
       }
-    },
+    })(),
 
     translateWord: async (text: string) => {
       const { language, settings } = getScope(state)
@@ -1985,6 +2054,212 @@ export function installMobileApiBridge(): void {
         tables,
         principalParts,
         drills
+      }
+    },
+
+    generateTopicPractice: async (options: { topic: string; mode: 'write' | 'cloze'; language?: string }) => {
+      const topic = (options.topic || '').trim() || 'Subject and Object Pronouns'
+      const mode: 'write' | 'cloze' = options.mode === 'cloze' ? 'cloze' : 'write'
+      const { language, settings } = getScope(state)
+      const langMeta = resolveLanguageOption(options.language || language)
+
+      const sys = `You are an expert ${langMeta.name} grammar tutor. Respond strictly with valid JSON.`
+      const userPrompt =
+        mode === 'write'
+          ? `Create a "${topic}" writing practice exercise in ${langMeta.name}. Return ONLY JSON: {"quickTip":"...","writePrompt":"...","writeExample":"..."}`
+          : `Create 4 fill-in-the-blank (cloze) questions for "${topic}" in ${langMeta.name}. Each sentence must contain "____" and 4 options. Return ONLY JSON: {"quickTip":"...","clozeItems":[{"sentence":"...","answer":"...","options":["..."],"hint":"...","explanation":"..."}]}`
+
+      const aiRaw = await callMobileAi(settings, sys, userPrompt)
+      if (aiRaw) {
+        try {
+          const cleaned = aiRaw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
+          const parsed = JSON.parse(cleaned)
+          if (mode === 'write' && parsed.writePrompt) {
+            return {
+              topic,
+              mode,
+              quickTip: parsed.quickTip || `Practice applying ${topic} naturally.`,
+              writePrompt: parsed.writePrompt,
+              writeExample: parsed.writeExample || '',
+              aiGenerated: true
+            }
+          }
+          if (mode === 'cloze' && Array.isArray(parsed.clozeItems) && parsed.clozeItems.length > 0) {
+            return {
+              topic,
+              mode,
+              quickTip: parsed.quickTip || `Choose the option that best fits ${topic}.`,
+              clozeItems: parsed.clozeItems.slice(0, 5),
+              aiGenerated: true
+            }
+          }
+        } catch {
+          // Fallback below
+        }
+      }
+
+      const t = topic.toLowerCase()
+      if (/pronoun|subject|object/.test(t)) {
+        return {
+          topic,
+          mode,
+          quickTip:
+            'Use subject pronouns (I, he, she, we, they) for the doer of the action, and object pronouns (me, him, her, us, them) after verbs or prepositions.',
+          writePrompt:
+            'Write a sentence that includes at least one subject pronoun and one object pronoun.',
+          writeExample: 'She invited us to the gallery, and we thanked her warmly.',
+          clozeItems: [
+            {
+              sentence: '____ handed the notebook to him after class.',
+              answer: 'She',
+              options: ['She', 'Her', 'Hers', 'Herself'],
+              hint: 'Subject position before the verb "handed".',
+              explanation: '"She" is a subject pronoun because it performs the action.'
+            },
+            {
+              sentence: 'The coach praised ____ for their teamwork.',
+              answer: 'them',
+              options: ['they', 'them', 'their', 'theirs'],
+              hint: 'Object position receiving the verb "praised".',
+              explanation: '"Them" is the object pronoun receiving the action.'
+            },
+            {
+              sentence: 'Between you and ____, this design looks much cleaner.',
+              answer: 'me',
+              options: ['I', 'me', 'my', 'mine'],
+              hint: 'Prepositions like "between" take object pronouns.',
+              explanation: 'After a preposition ("between"), use the object pronoun "me".'
+            },
+            {
+              sentence: '____ decided to meet us near the library.',
+              answer: 'They',
+              options: ['They', 'Them', 'Their', 'Themselves'],
+              hint: 'Subject performing the action "decided".',
+              explanation: '"They" is the subject pronoun doing the action.'
+            }
+          ],
+          aiGenerated: false
+        }
+      }
+
+      return {
+        topic,
+        mode,
+        quickTip: `Focus on clear sentence structure, accurate word order, and natural usage of "${topic}" in ${langMeta.name}.`,
+        writePrompt: `Write an original ${langMeta.name} sentence that clearly demonstrates "${topic}".`,
+        writeExample: `Practice using "${topic}" in a natural, complete sentence.`,
+        clozeItems: [
+          {
+            sentence: 'Although she was tired, she ____ her presentation carefully.',
+            answer: 'reviewed',
+            options: ['review', 'reviewed', 'reviewing', 'reviews'],
+            hint: 'Matches the past tense "was".',
+            explanation: 'Past tense "reviewed" keeps verb tense consistent.'
+          },
+          {
+            sentence: 'Neither the manager nor the assistants ____ available right now.',
+            answer: 'are',
+            options: ['is', 'are', 'was', 'be'],
+            hint: 'Agrees with the closer plural noun "assistants".',
+            explanation: 'With "neither...nor", the verb agrees with the closer subject.'
+          },
+          {
+            sentence: 'He spoke ____ so everyone in the back row could hear.',
+            answer: 'clearly',
+            options: ['clear', 'clearly', 'clearness', 'clearing'],
+            hint: 'Modifies the verb "spoke".',
+            explanation: 'An adverb ("clearly") modifies the verb.'
+          },
+          {
+            sentence: 'The book ____ you lent me yesterday was fascinating.',
+            answer: 'that',
+            options: ['who', 'that', 'whom', 'where'],
+            hint: 'Relative pronoun for a thing ("book").',
+            explanation: '"That" introduces a relative clause for things.'
+          }
+        ],
+        aiGenerated: false
+      }
+    },
+
+    checkTopicSentence: async (options: {
+      topic: string
+      prompt?: string
+      userSentence: string
+      language?: string
+    }) => {
+      const topic = (options.topic || '').trim() || 'Grammar'
+      const raw = (options.userSentence || '').trim()
+      if (!raw) {
+        return {
+          isCorrect: false,
+          score: 0,
+          feedback: 'Please write a sentence before submitting.',
+          correctedSentence: '',
+          topicNotes: `Enter a sentence practicing "${topic}".`,
+          aiGenerated: false
+        }
+      }
+
+      const { language, settings } = getScope(state)
+      const langMeta = resolveLanguageOption(options.language || language)
+      const sys = `You are an encouraging ${langMeta.name} grammar coach. Respond strictly with valid JSON.`
+      const userPrompt = `Evaluate this sentence for "${topic}": "${raw}". Return ONLY JSON: {"isCorrect":boolean,"score":0-100,"feedback":"...","correctedSentence":"...","topicNotes":"..."}`
+
+      const aiRaw = await callMobileAi(settings, sys, userPrompt)
+      if (aiRaw) {
+        try {
+          const cleaned = aiRaw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
+          const parsed = JSON.parse(cleaned)
+          if (typeof parsed.feedback === 'string') {
+            return {
+              isCorrect: Boolean(parsed.isCorrect),
+              score: typeof parsed.score === 'number' ? Math.max(0, Math.min(100, Math.round(parsed.score))) : 80,
+              feedback: parsed.feedback,
+              correctedSentence: parsed.correctedSentence || raw,
+              topicNotes: parsed.topicNotes || `Topic: ${topic}`,
+              aiGenerated: true
+            }
+          }
+        } catch {
+          // Fallback below
+        }
+      }
+
+      const issues: string[] = []
+      let fixed = raw
+      if (/^[a-z]/.test(fixed)) {
+        issues.push('Start with a capital letter.')
+        fixed = fixed.charAt(0).toUpperCase() + fixed.slice(1)
+      }
+      if (!/[.!?]$/.test(fixed)) {
+        issues.push('End with punctuation (., !, or ?).')
+        fixed = `${fixed}.`
+      }
+      if (/pronoun|subject|object/i.test(topic)) {
+        if (/\bbetween you and i\b/i.test(raw)) {
+          issues.push('Use "between you and me" after a preposition.')
+          fixed = fixed.replace(/\bbetween you and i\b/gi, 'between you and me')
+        }
+        if (!/\b(i|you|he|she|it|we|they|me|him|her|us|them)\b/i.test(raw)) {
+          issues.push(`Include a subject or object pronoun for "${topic}".`)
+        }
+      }
+      if (raw.split(/\s+/).filter(Boolean).length < 3) {
+        issues.push('Write at least 3-4 words to practice the grammar pattern.')
+      }
+
+      const score = Math.max(35, 100 - issues.length * 18)
+      return {
+        isCorrect: issues.length === 0,
+        score,
+        feedback:
+          issues.length === 0
+            ? 'Great job! Your sentence is grammatically sound and demonstrates the topic clearly.'
+            : issues.join(' '),
+        correctedSentence: fixed,
+        topicNotes: `Topic: ${topic}`,
+        aiGenerated: false
       }
     },
 

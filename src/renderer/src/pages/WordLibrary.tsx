@@ -236,7 +236,7 @@ export const WordLibrary: React.FC = () => {
   }
 
   const handleDelete = useCallback(async (id: number) => {
-    const target = libraryWords.find((w) => w.id === id) || null
+    const target = useWordStore.getState().libraryWords.find((w) => w.id === id) || null
     triggerHaptic('warning')
     await deleteWord(id)
     if (target) {
@@ -246,7 +246,7 @@ export const WordLibrary: React.FC = () => {
         setDeletedUndoWord(null)
       }, 5000)
     }
-  }, [deleteWord, libraryWords])
+  }, [deleteWord])
 
   const handleUndoDelete = async () => {
     if (!deletedUndoWord) return

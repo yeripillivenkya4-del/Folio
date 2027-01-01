@@ -60,16 +60,14 @@ export const Sidebar: React.FC<SidebarProps> = () => {
   })
   const accountMenuRef = useRef<HTMLDivElement>(null)
   const accountPopoverRef = useRef<HTMLDivElement>(null)
-  const { dueReviews } = useWordStore()
-  const { overview } = useStatsStore()
-  const {
-    settings,
-    updateSetting,
-    accounts,
-    activeAccount,
-    switchAccount,
-    openNewAccountModal
-  } = useSettingsStore()
+  const dueReviewsCount = useWordStore((s) => s.dueReviews.length)
+  const overview = useStatsStore((s) => s.overview)
+  const settings = useSettingsStore((s) => s.settings)
+  const updateSetting = useSettingsStore((s) => s.updateSetting)
+  const accounts = useSettingsStore((s) => s.accounts)
+  const activeAccount = useSettingsStore((s) => s.activeAccount)
+  const switchAccount = useSettingsStore((s) => s.switchAccount)
+  const openNewAccountModal = useSettingsStore((s) => s.openNewAccountModal)
 
   useEffect(() => {
     if (!accountMenuOpen) return
@@ -127,7 +125,7 @@ export const Sidebar: React.FC<SidebarProps> = () => {
           to: '/review',
           label: 'Spaced Review',
           icon: Repeat,
-          badge: dueReviews.length > 0 ? dueReviews.length : null
+          badge: dueReviewsCount > 0 ? dueReviewsCount : null
         },
         { to: '/quiz', label: 'Quiz Arena', icon: BrainCircuit },
         { to: '/tutor', label: 'AI Tutor', icon: MessageSquare },

@@ -534,38 +534,50 @@ export async function fetchOnlineArticle(topic?: string): Promise<ContextStory> 
   return run
 }
 
-export function extractMatchedDeckWords(content: string): Word[] {
+function loadScopedWords(): Word[] {
   const db = getDb()
   const { accountId, language } = getActiveScope()
-  const allWords = db.prepare(`
+  return db.prepare(`
     SELECT w.*, p.status, p.repetitions, p.ease_factor, p.interval_days, p.due_date
     FROM words w
     LEFT JOIN progress p ON p.word_id = w.id
     WHERE w.account_id = ? AND w.language = ?
     ORDER BY LENGTH(w.word) DESC
   `).all(accountId, language) as Word[]
+}
+
+export function extractMatchedDeckWords(content: string, preloadedWords?: Word[]): Word[] {
+  const allWords = preloadedWords ?? loadScopedWords()
+  if (allWords.length === 0 || !content) return []
 
   const lowerText = content.toLowerCase()
+  const tokenSet = new Set(lowerText.match(/\p{L}+/gu) || [])
   const matched: Word[] = []
 
   for (const w of allWords) {
-    const escaped = w.word.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const re = new RegExp(`(?<!\\p{L})${escaped}(?!\\p{L})`, 'iu')
-    if (re.test(lowerText)) {
-      matched.push(w)
+    const lowerWord = w.word.toLowerCase()
+    if (/^\p{L}+$/u.test(lowerWord)) {
+      if (tokenSet.has(lowerWord)) matched.push(w)
+    } else {
+      const escaped = lowerWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const re = new RegExp(`(?<!\\p{L})${escaped}(?!\\p{L})`, 'iu')
+      if (re.test(lowerText)) matched.push(w)
     }
   }
 
   return matched
 }
 
-function rowToContextStory(row: {
-  id: number
-  title: string
-  theme: string
-  level: string
-  content: string
-}): ContextStory {
+function rowToContextStory(
+  row: {
+    id: number
+    title: string
+    theme: string
+    level: string
+    content: string
+  },
+  preloadedWords?: Word[]
+): ContextStory {
   const paragraphs = row.content
     .split(/\n\s*\n|\n/)
     .map((p) => p.trim())
@@ -578,7 +590,7 @@ function rowToContextStory(row: {
     theme: row.theme || 'Custom',
     level: row.level || 'Mixed',
     paragraphs: paragraphs.length > 0 ? paragraphs : [row.content.trim()],
-    targetWords: extractMatchedDeckWords(row.content),
+    targetWords: extractMatchedDeckWords(row.content, preloadedWords),
     isCustom: true,
     sourceType: 'custom'
   }
@@ -594,7 +606,9 @@ export function getUserStories(): ContextStory[] {
     ORDER BY id DESC
   `).all(accountId, language) as Array<{ id: number; title: string; theme: string; level: string; content: string }>
 
-  return rows.map(rowToContextStory)
+  if (rows.length === 0) return []
+  const preloadedWords = loadScopedWords()
+  return rows.map((row) => rowToContextStory(row, preloadedWords))
 }
 
 export function saveUserStory(

@@ -41,6 +41,9 @@ function playCompletionBell(): void {
     gain.connect(ctx.destination)
     osc.start()
     osc.stop(ctx.currentTime + 0.75)
+    window.setTimeout(() => {
+      ctx.close().catch(() => {})
+    }, 850)
   } catch {
     // Ignore audio context restrictions
   }

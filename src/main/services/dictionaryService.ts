@@ -784,6 +784,11 @@ async function lookupMultilingualWiktionary(
   }
 }
 
+const LOOKUP_CACHE_TTL_MS = 15 * 60 * 1000
+const LOOKUP_CACHE_MAX = 250
+const lookupCache = new Map<string, { value: DictionaryLookupResult | null; expiresAt: number }>()
+const inFlightLookups = new Map<string, Promise<DictionaryLookupResult | null>>()
+
 export async function lookupWord(word: string, overrideTargetLanguage?: string): Promise<DictionaryLookupResult | null> {
   if (!word || !word.trim()) return null
 
@@ -798,10 +803,41 @@ export async function lookupWord(word: string, overrideTargetLanguage?: string):
   }
 
   const nativeLangCode = resolveLanguageCode(nativeLanguage, sourceLangCode !== 'en')
+  const trimmed = word.trim()
+  const cacheKey = `${sourceLangCode}:${nativeLangCode}:${trimmed.toLowerCase()}`
 
-  if (sourceLangCode === 'en') {
-    return lookupEnglishDictionary(word.trim().toLowerCase(), nativeLangCode)
+  const cached = lookupCache.get(cacheKey)
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value
+  }
+  if (cached) {
+    lookupCache.delete(cacheKey)
   }
 
-  return lookupMultilingualWiktionary(word.trim(), sourceLangCode, nativeLangCode)
+  const existingPromise = inFlightLookups.get(cacheKey)
+  if (existingPromise) {
+    return existingPromise
+  }
+
+  const promise = (
+    sourceLangCode === 'en'
+      ? lookupEnglishDictionary(trimmed.toLowerCase(), nativeLangCode)
+      : lookupMultilingualWiktionary(trimmed, sourceLangCode, nativeLangCode)
+  )
+    .then((result) => {
+      if (result) {
+        if (lookupCache.size >= LOOKUP_CACHE_MAX) {
+          const oldestKey = lookupCache.keys().next().value
+          if (oldestKey !== undefined) lookupCache.delete(oldestKey)
+        }
+        lookupCache.set(cacheKey, { value: result, expiresAt: Date.now() + LOOKUP_CACHE_TTL_MS })
+      }
+      return result
+    })
+    .finally(() => {
+      inFlightLookups.delete(cacheKey)
+    })
+
+  inFlightLookups.set(cacheKey, promise)
+  return promise
 }

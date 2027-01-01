@@ -780,6 +780,7 @@ export function getEtymologyRoots(chapterFilter?: string): RootEntry[] {
   const wordsWithRoots = db.prepare(sql).all(...params) as Word[]
 
   const rootMap = new Map<string, { root: string; meaning: string; words: Word[] }>()
+  const rootWordIds = new Map<string, Set<number>>()
 
   for (const w of wordsWithRoots) {
     const tokens = (w.roots || '')
@@ -810,12 +811,15 @@ export function getEtymologyRoots(chapterFilter?: string): RootEntry[] {
       if (!key || /^[:=\d\W]+$/.test(key)) continue
       if (!rootMap.has(key)) {
         rootMap.set(key, { root: rootName, meaning: rootMeaning, words: [] })
+        rootWordIds.set(key, new Set())
       }
       const entry = rootMap.get(key)!
+      const idSet = rootWordIds.get(key)!
       if (!entry.meaning && rootMeaning) {
         entry.meaning = rootMeaning
       }
-      if (!entry.words.some((existing) => existing.id === w.id)) {
+      if (!idSet.has(w.id)) {
+        idSet.add(w.id)
         entry.words.push(w)
       }
     }
@@ -887,10 +891,21 @@ export function addRootToChapter(
   let added = 0
 
   const tx = db.transaction(() => {
+    const selectWordStmt = db.prepare(
+      'SELECT id, roots, chapter FROM words WHERE account_id = ? AND language = ? AND LOWER(word) = LOWER(?)'
+    )
+    const updateWordStmt = db.prepare(
+      "UPDATE words SET roots = ?, chapter = CASE WHEN ? != '' THEN ? WHEN chapter IS NULL OR chapter = '' THEN ? ELSE chapter END WHERE id = ?"
+    )
+    const insertWordStmt = db.prepare(`
+      INSERT INTO words (account_id, language, word, phonetic, part_of_speech, meaning, translation, example, level, pack, chapter, roots, is_custom)
+      VALUES (?, ?, ?, '', 'noun', ?, '', '', 'B2', 'Roots', ?, ?, 1)
+    `)
+
     for (const w of wordList) {
-      const existing = db
-        .prepare('SELECT id, roots, chapter FROM words WHERE account_id = ? AND language = ? AND LOWER(word) = LOWER(?)')
-        .get(accountId, language, w) as { id: number; roots?: string; chapter?: string } | undefined
+      const existing = selectWordStmt.get(accountId, language, w) as
+        | { id: number; roots?: string; chapter?: string }
+        | undefined
 
       if (existing) {
         const curRoots = (existing.roots || '').trim()
@@ -908,15 +923,10 @@ export function addRootToChapter(
           newRoots = updatedTokens.join('; ')
         }
 
-        db.prepare(
-          "UPDATE words SET roots = ?, chapter = CASE WHEN ? != '' THEN ? WHEN chapter IS NULL OR chapter = '' THEN ? ELSE chapter END WHERE id = ?"
-        ).run(newRoots, cleanCh, cleanCh, cleanCh || 'Vocabulary Roots', existing.id)
+        updateWordStmt.run(newRoots, cleanCh, cleanCh, cleanCh || 'Vocabulary Roots', existing.id)
         updated++
       } else {
-        db.prepare(`
-          INSERT INTO words (account_id, language, word, phonetic, part_of_speech, meaning, translation, example, level, pack, chapter, roots, is_custom)
-          VALUES (?, ?, ?, '', 'noun', ?, '', '', 'B2', 'Roots', ?, ?, 1)
-        `).run(
+        insertWordStmt.run(
           accountId,
           language,
           language === 'en' ? w.toLowerCase() : w,
@@ -952,28 +962,38 @@ export async function autoDetectRootsForChapter(
   const detectedSet = new Set<string>()
 
   const updates: Array<{ id: number; newRoots: string }> = []
+  const BATCH_SIZE = 6
 
-  for (const row of rows) {
-    const decomp = await decomposeEtymologyRoots(row.word)
-    if (decomp.rootsString) {
-      for (const c of decomp.components) {
-        detectedSet.add(`${c.root}${c.meaning ? ` (${c.meaning})` : ''}`)
-      }
-      const curRoots = (row.roots || '').trim()
-      if (!curRoots) {
-        updates.push({ id: row.id, newRoots: decomp.rootsString })
-        enriched++
-      } else {
-        const existingTokens = curRoots.toLowerCase()
-        const newTokens: string[] = []
+  for (let i = 0; i < rows.length; i += BATCH_SIZE) {
+    const batch = rows.slice(i, i + BATCH_SIZE)
+    const results = await Promise.all(
+      batch.map(async (row) => ({
+        row,
+        decomp: await decomposeEtymologyRoots(row.word)
+      }))
+    )
+
+    for (const { row, decomp } of results) {
+      if (decomp.rootsString) {
         for (const c of decomp.components) {
-          if (!existingTokens.includes(c.root.toLowerCase())) {
-            newTokens.push(`${c.root}${c.meaning ? ` (${c.meaning})` : ''}`)
-          }
+          detectedSet.add(`${c.root}${c.meaning ? ` (${c.meaning})` : ''}`)
         }
-        if (newTokens.length > 0) {
-          updates.push({ id: row.id, newRoots: `${curRoots}; ${newTokens.join('; ')}` })
+        const curRoots = (row.roots || '').trim()
+        if (!curRoots) {
+          updates.push({ id: row.id, newRoots: decomp.rootsString })
           enriched++
+        } else {
+          const existingTokens = curRoots.toLowerCase()
+          const newTokens: string[] = []
+          for (const c of decomp.components) {
+            if (!existingTokens.includes(c.root.toLowerCase())) {
+              newTokens.push(`${c.root}${c.meaning ? ` (${c.meaning})` : ''}`)
+            }
+          }
+          if (newTokens.length > 0) {
+            updates.push({ id: row.id, newRoots: `${curRoots}; ${newTokens.join('; ')}` })
+            enriched++
+          }
         }
       }
     }

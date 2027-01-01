@@ -62,6 +62,9 @@ export const RootFamilyTreeModal: React.FC<RootFamilyTreeModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [isOpen, onClose])
 
+  const centerNode = useMemo(() => treeData?.nodes.find((n) => n.type === 'root'), [treeData])
+  const wordNodes = useMemo(() => treeData?.nodes.filter((n) => n.type === 'word') || [], [treeData])
+
   if (!isOpen || !rootName) return null
 
   const handleZoom = (delta: number) => {
@@ -71,21 +74,6 @@ export const RootFamilyTreeModal: React.FC<RootFamilyTreeModalProps> = ({
   const handleResetZoom = () => {
     setZoomLevel(1.0)
   }
-
-  const filteredNodes = useMemo(() => {
-    if (!treeData) return []
-    if (!filterQuery.trim()) return treeData.nodes
-    const q = filterQuery.toLowerCase()
-    return treeData.nodes.filter(
-      (n) =>
-        n.label.toLowerCase().includes(q) ||
-        (n.meaning && n.meaning.toLowerCase().includes(q)) ||
-        (n.subLabel && n.subLabel.toLowerCase().includes(q))
-    )
-  }, [treeData, filterQuery])
-
-  const centerNode = treeData?.nodes.find((n) => n.type === 'root')
-  const wordNodes = treeData?.nodes.filter((n) => n.type === 'word') || []
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">

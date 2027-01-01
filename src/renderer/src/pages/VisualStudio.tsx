@@ -23,6 +23,7 @@ import {
   VisualThoughtEntry,
   Word
 } from '../../../shared/types'
+import { useSettingsStore } from '../store/useSettingsStore'
 
 const IMAGE_STYLES = [
   { id: 'cinematic', label: 'Cinematic' },
@@ -74,6 +75,7 @@ export const VisualStudio: React.FC = () => {
   const [deckWords, setDeckWords] = useState<Word[]>([])
   const [entries, setEntries] = useState<VisualThoughtEntry[]>([])
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
+  const workspaceVersion = useSettingsStore((s) => s.workspaceVersion)
 
   useEffect(() => {
     let active = true
@@ -81,7 +83,7 @@ export const VisualStudio: React.FC = () => {
       try {
         const [saved, allWords] = await Promise.all([
           window.api?.listVisualEntries ? window.api.listVisualEntries() : Promise.resolve([]),
-          window.api?.getAllWords ? window.api.getAllWords() : Promise.resolve([])
+          window.api?.searchWords ? window.api.searchWords('') : Promise.resolve([])
         ])
         if (!active) return
         setEntries(saved || [])
@@ -98,7 +100,7 @@ export const VisualStudio: React.FC = () => {
     return () => {
       active = false
     }
-  }, [])
+  }, [workspaceVersion])
 
   const usedDeckWords = useMemo(() => {
     if (!thoughts.trim()) return []

@@ -74,26 +74,39 @@ async function fetchDictionaryWordAudio(word: string): Promise<string | null> {
   }
 }
 
+let sharedVoices: SpeechSynthesisVoice[] = []
+const voiceSubscribers = new Set<(v: SpeechSynthesisVoice[]) => void>()
+let voicesListenerInstalled = false
+
+function ensureVoicesListener(): void {
+  if (voicesListenerInstalled || typeof window === 'undefined' || !('speechSynthesis' in window)) return
+  voicesListenerInstalled = true
+  const refresh = () => {
+    sharedVoices = window.speechSynthesis.getVoices()
+    for (const cb of voiceSubscribers) cb(sharedVoices)
+  }
+  refresh()
+  if (typeof window.speechSynthesis.addEventListener === 'function') {
+    window.speechSynthesis.addEventListener('voiceschanged', refresh)
+  } else {
+    window.speechSynthesis.onvoiceschanged = refresh
+  }
+}
+
 export function useSpeech() {
   const [isSpeaking, setIsSpeaking] = useState(false)
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() => sharedVoices)
   const { settings } = useSettingsStore()
 
   useEffect(() => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
-
-    const updateVoices = () => {
-      const v = window.speechSynthesis.getVoices()
-      setVoices(v)
-    }
-
-    updateVoices()
-    window.speechSynthesis.onvoiceschanged = updateVoices
+    ensureVoicesListener()
+    const onUpdate = (v: SpeechSynthesisVoice[]) => setVoices(v)
+    voiceSubscribers.add(onUpdate)
+    if (sharedVoices.length > 0) setVoices(sharedVoices)
 
     return () => {
-      if (window.speechSynthesis) {
-        window.speechSynthesis.onvoiceschanged = null
-      }
+      voiceSubscribers.delete(onUpdate)
     }
   }, [])
 

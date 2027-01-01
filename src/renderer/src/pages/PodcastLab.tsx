@@ -42,6 +42,14 @@ export const PodcastLab: React.FC = () => {
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({})
 
   const playbackSessionRef = useRef(0)
+  const playbackTimerRef = useRef<number | null>(null)
+
+  const clearPlaybackTimer = () => {
+    if (playbackTimerRef.current !== null) {
+      window.clearTimeout(playbackTimerRef.current)
+      playbackTimerRef.current = null
+    }
+  }
 
   useEffect(() => {
     let mounted = true
@@ -54,12 +62,15 @@ export const PodcastLab: React.FC = () => {
     return () => {
       mounted = false
       playbackSessionRef.current += 1
+      clearPlaybackTimer()
+      window.AndroidTTS?.stop?.()
       window.speechSynthesis?.cancel()
     }
   }, [])
 
   const stopPlayback = () => {
     playbackSessionRef.current += 1
+    clearPlaybackTimer()
     window.AndroidTTS?.stop?.()
     window.speechSynthesis?.cancel()
     setIsPlaying(false)
@@ -80,12 +91,14 @@ export const PodcastLab: React.FC = () => {
     if (window.AndroidTTS?.isAvailable?.()) {
       window.AndroidTTS.speak(line.text, settings.speechLang || 'en-US', speed)
       const estMs = Math.max(1500, Math.round((line.text.length * 68) / Math.max(0.5, speed)))
-      setTimeout(() => speakLineAt(episode, idx + 1, sessionId, speed), estMs)
+      clearPlaybackTimer()
+      playbackTimerRef.current = window.setTimeout(() => speakLineAt(episode, idx + 1, sessionId, speed), estMs)
       return
     }
 
     if (!window.speechSynthesis) {
-      setTimeout(() => speakLineAt(episode, idx + 1, sessionId, speed), 2400)
+      clearPlaybackTimer()
+      playbackTimerRef.current = window.setTimeout(() => speakLineAt(episode, idx + 1, sessionId, speed), 2400)
       return
     }
 

@@ -573,12 +573,22 @@ export async function generateMorphemePuzzles(
     const segments = dissectWordMorphemes(w.word, w.roots, w.meaning)
     if (segments.length < 2) continue
 
-    // Select 2-3 distractors that don't match correct segments
+    // Select up to 3 distractors in O(1) expected time without sorting the entire pool
     const correctTexts = new Set(segments.map((s) => s.text.toLowerCase().replace(/^-/, '')))
-    const distractors = distractorPool
-      .filter((d) => !correctTexts.has(d.text.toLowerCase().replace(/^-/, '')))
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 3)
+    const distractors: MorphemeSegment[] = []
+    const usedIndices = new Set<number>()
+    const poolLen = distractorPool.length
+    let attempts = 0
+    while (distractors.length < 3 && attempts < poolLen * 3) {
+      attempts++
+      const idx = Math.floor(Math.random() * poolLen)
+      if (usedIndices.has(idx)) continue
+      usedIndices.add(idx)
+      const cand = distractorPool[idx]
+      if (!correctTexts.has(cand.text.toLowerCase().replace(/^-/, ''))) {
+        distractors.push(cand)
+      }
+    }
 
     puzzles.push({
       id: `morpheme_puzzle_${w.id}_${Date.now()}`,

@@ -214,6 +214,105 @@ export const GrammarLab: React.FC = () => {
 
   const currentDrill = analysis?.drills?.[drillIdx]
 
+  // AI Topic Practice state
+  const [labMode, setLabMode] = useState<'inflections' | 'topic'>('inflections')
+  const [topicInput, setTopicInput] = useState('Subject and Object Pronouns')
+  const [topicMode, setTopicMode] = useState<'write' | 'cloze'>('write')
+  const [topicSession, setTopicSession] = useState<{
+    topic: string
+    mode: 'write' | 'cloze'
+    quickTip: string
+    writePrompt?: string
+    writeExample?: string
+    clozeItems?: Array<{
+      sentence: string
+      answer: string
+      options: string[]
+      hint?: string
+      explanation: string
+    }>
+    aiGenerated: boolean
+  } | null>(null)
+  const [topicLoading, setTopicLoading] = useState(false)
+  const [topicError, setTopicError] = useState<string | null>(null)
+  const [userSentence, setUserSentence] = useState('')
+  const [showWriteExample, setShowWriteExample] = useState(false)
+  const [checkingSentence, setCheckingSentence] = useState(false)
+  const [sentenceEval, setSentenceEval] = useState<{
+    isCorrect: boolean
+    score: number
+    feedback: string
+    correctedSentence: string
+    topicNotes: string
+    aiGenerated: boolean
+  } | null>(null)
+  const [clozeIdx, setClozeIdx] = useState(0)
+  const [clozeAnswers, setClozeAnswers] = useState<Record<number, string>>({})
+  const [showClozeHint, setShowClozeHint] = useState(false)
+
+  const TOPIC_PRESETS = [
+    'Subject and Object Pronouns',
+    'Past Perfect Tense',
+    'Prepositions (in, on, at)',
+    'Articles (a, an, the)',
+    'Conditionals (If Clauses)',
+    'Modal Verbs'
+  ]
+
+  const startTopicPractice = async (mode: 'write' | 'cloze', customTopic?: string) => {
+    const cleanTopic = (customTopic ?? topicInput).trim()
+    if (!cleanTopic) return
+    setTopicMode(mode)
+    setTopicLoading(true)
+    setTopicError(null)
+    setSentenceEval(null)
+    setUserSentence('')
+    setShowWriteExample(false)
+    setClozeIdx(0)
+    setClozeAnswers({})
+    setShowClozeHint(false)
+    try {
+      const api = window.api as any
+      if (!api?.generateTopicPractice) {
+        throw new Error('Topic practice service is not available.')
+      }
+      const res = await api.generateTopicPractice({
+        topic: cleanTopic,
+        mode,
+        language: activeLang.code
+      })
+      setTopicSession(res)
+    } catch (err: any) {
+      setTopicError(err?.message || 'Could not generate topic practice.')
+    } finally {
+      setTopicLoading(false)
+    }
+  }
+
+  const handleCheckSentence = async (e?: React.FormEvent) => {
+    e?.preventDefault()
+    if (!userSentence.trim() || !topicSession) return
+    setCheckingSentence(true)
+    setTopicError(null)
+    try {
+      const api = window.api as any
+      if (!api?.checkTopicSentence) {
+        throw new Error('Sentence checker is not available.')
+      }
+      const res = await api.checkTopicSentence({
+        topic: topicSession.topic,
+        prompt: topicSession.writePrompt,
+        userSentence,
+        language: activeLang.code
+      })
+      setSentenceEval(res)
+    } catch (err: any) {
+      setTopicError(err?.message || 'Could not check sentence.')
+    } finally {
+      setCheckingSentence(false)
+    }
+  }
+
   return (
     <div className="p-4 sm:p-7 max-w-6xl mx-auto space-y-6 animate-in fade-in duration-150">
       {/* Header */}
@@ -233,48 +332,469 @@ export const GrammarLab: React.FC = () => {
           </p>
         </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            runAnalysis(queryWord)
-          }}
-          className="flex items-center gap-2 w-full sm:w-auto"
-        >
-          <div className="relative flex-1 sm:w-64">
-            <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={queryWord}
-              onChange={(e) => setQueryWord(e.target.value)}
-              placeholder={`Inspect any ${activeLang.name} word...`}
-              className="w-full h-9 pl-8 pr-3 rounded-lg bg-surface border border-line text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink-muted"
-            />
-          </div>
-          {hasAiConfigured && (
-            <button
-              type="button"
-              onClick={() => setIncludeAi((v) => !v)}
-              className={`h-9 px-3 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                includeAi
-                  ? 'bg-accent text-accent-contrast border-accent'
-                  : 'bg-surface border-line text-ink-2 hover:text-ink'
-              }`}
-              title="Include optional AI grammar notes"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>AI Note</span>
-            </button>
-          )}
-          <button
-            type="submit"
-            disabled={loading || !queryWord.trim()}
-            className="h-9 px-4 rounded-lg bg-accent text-accent-contrast text-xs font-semibold hover:opacity-85 disabled:opacity-40 flex items-center gap-1.5 whitespace-nowrap"
+        {labMode === 'inflections' && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              runAnalysis(queryWord)
+            }}
+            className="flex items-center gap-2 w-full sm:w-auto"
           >
-            {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <BookOpen className="w-3.5 h-3.5" />}
-            <span>{loading ? 'Analyzing...' : 'Analyze'}</span>
-          </button>
-        </form>
+            <div className="relative flex-1 sm:w-64">
+              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={queryWord}
+                onChange={(e) => setQueryWord(e.target.value)}
+                placeholder={`Inspect any ${activeLang.name} word...`}
+                className="w-full h-9 pl-8 pr-3 rounded-lg bg-surface border border-line text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink-muted"
+              />
+            </div>
+            {hasAiConfigured && (
+              <button
+                type="button"
+                onClick={() => setIncludeAi((v) => !v)}
+                className={`h-9 px-3 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                  includeAi
+                    ? 'bg-accent text-accent-contrast border-accent'
+                    : 'bg-surface border-line text-ink-2 hover:text-ink'
+                }`}
+                title="Include optional AI grammar notes"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>AI Note</span>
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={loading || !queryWord.trim()}
+              className="h-9 px-4 rounded-lg bg-accent text-accent-contrast text-xs font-semibold hover:opacity-85 disabled:opacity-40 flex items-center gap-1.5 whitespace-nowrap"
+            >
+              {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <BookOpen className="w-3.5 h-3.5" />}
+              <span>{loading ? 'Analyzing...' : 'Analyze'}</span>
+            </button>
+          </form>
+        )}
       </div>
+
+      {/* Primary Lab Mode Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1.5 bg-bg-alt p-1 rounded-xl border border-line">
+          <button
+            type="button"
+            onClick={() => setLabMode('inflections')}
+            className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
+              labMode === 'inflections'
+                ? 'bg-accent text-accent-contrast'
+                : 'text-ink-muted hover:text-ink'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>Word Inflections</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setLabMode('topic')}
+            className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
+              labMode === 'topic'
+                ? 'bg-accent text-accent-contrast'
+                : 'text-ink-muted hover:text-ink'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>AI Topic Practice</span>
+          </button>
+        </div>
+        {labMode === 'topic' && (
+          <span className="text-[11px] text-ink-muted">
+            {hasAiConfigured
+              ? 'AI Tutor active · Live sentence check & custom cloze'
+              : 'Offline rule engine active · Add AI key in Settings for custom topics'}
+          </span>
+        )}
+      </div>
+
+      {labMode === 'topic' ? (
+        <div className="space-y-6">
+          {/* Topic Input + Mode Chooser */}
+          <div className="bento-card rounded-2xl p-6 space-y-5">
+            <div className="space-y-2">
+              <label className="text-[11px] font-mono uppercase tracking-wider text-ink-muted block">
+                1. Enter any grammar topic
+              </label>
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <input
+                  type="text"
+                  value={topicInput}
+                  onChange={(e) => setTopicInput(e.target.value)}
+                  placeholder="e.g., Subject and Object Pronouns, Past Perfect, Prepositions..."
+                  className="flex-1 h-10 px-3.5 rounded-xl bg-bg-alt border border-line text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink-muted"
+                />
+              </div>
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {TOPIC_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setTopicInput(preset)}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors ${
+                      topicInput.toLowerCase() === preset.toLowerCase()
+                        ? 'bg-accent text-accent-contrast border-accent'
+                        : 'bg-surface border-line text-ink-2 hover:text-ink hover:border-ink-muted'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-2 border-t border-line">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-ink-muted block">
+                2. Choose how you want to practice
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={topicLoading || !topicInput.trim()}
+                  onClick={() => startTopicPractice('write')}
+                  className={`p-4 rounded-xl border text-left transition-all flex items-start justify-between gap-3 disabled:opacity-40 ${
+                    topicSession?.mode === 'write' && topicMode === 'write'
+                      ? 'border-accent bg-accent/10'
+                      : 'border-line bg-bg-alt hover:border-ink-muted'
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-accent" />
+                      <span className="text-sm font-bold text-ink">Write a Sentence</span>
+                    </div>
+                    <p className="text-xs text-ink-muted leading-relaxed">
+                      Write your own sentence using this topic and submit it to AI for instant grammar correction &amp; feedback.
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={topicLoading || !topicInput.trim()}
+                  onClick={() => startTopicPractice('cloze')}
+                  className={`p-4 rounded-xl border text-left transition-all flex items-start justify-between gap-3 disabled:opacity-40 ${
+                    topicSession?.mode === 'cloze' && topicMode === 'cloze'
+                      ? 'border-accent bg-accent/10'
+                      : 'border-line bg-bg-alt hover:border-ink-muted'
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <BookOpen className="w-4 h-4 text-accent" />
+                      <span className="text-sm font-bold text-ink">Fill in the Blanks</span>
+                    </div>
+                    <p className="text-xs text-ink-muted leading-relaxed">
+                      AI generates sentences with missing blanks for you to solve with hints and explanations.
+                    </p>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {topicError && (
+            <div className="p-4 rounded-xl bg-again/10 border border-again text-again text-xs font-medium">
+              {topicError}
+            </div>
+          )}
+
+          {topicLoading && (
+            <div className="bento-card rounded-2xl p-8 flex items-center gap-3 text-xs font-mono text-ink-muted">
+              <Loader2 className="w-4 h-4 animate-spin text-accent" />
+              <span>Preparing &ldquo;{topicInput}&rdquo; {topicMode === 'write' ? 'writing prompt' : 'fill-in-the-blank quiz'}...</span>
+            </div>
+          )}
+
+          {!topicLoading && topicSession && (
+            <div className="bento-card rounded-2xl p-6 space-y-5">
+              {/* Quick Tip Banner */}
+              <div className="p-4 rounded-xl bg-bg-alt border border-line space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-ink-muted">
+                    Topic Rule · {topicSession.topic}
+                  </span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-surface border border-line text-ink-2">
+                    {topicSession.aiGenerated ? 'AI Generated' : 'Offline Tutor'}
+                  </span>
+                </div>
+                <p className="text-xs text-ink leading-relaxed">{topicSession.quickTip}</p>
+              </div>
+
+              {topicSession.mode === 'write' ? (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <h3 className="font-display text-base font-bold text-ink">
+                      {topicSession.writePrompt}
+                    </h3>
+                    {topicSession.writeExample && (
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => setShowWriteExample((v) => !v)}
+                          className="text-[11px] font-medium text-accent hover:underline"
+                        >
+                          {showWriteExample ? 'Hide example sentence' : 'Need inspiration? Show example'}
+                        </button>
+                        {showWriteExample && (
+                          <p className="mt-1.5 text-xs text-ink-2 italic bg-bg-alt px-3 py-2 rounded-lg border border-line">
+                            Example: &ldquo;{topicSession.writeExample}&rdquo;
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <form onSubmit={handleCheckSentence} className="space-y-3">
+                    <textarea
+                      rows={3}
+                      value={userSentence}
+                      onChange={(e) => setUserSentence(e.target.value)}
+                      placeholder={`Write your ${activeLang.name} sentence practicing "${topicSession.topic}"...`}
+                      className="w-full p-3.5 rounded-xl bg-bg-alt border border-line text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink-muted resize-y"
+                    />
+                    <div className="flex items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() => startTopicPractice('cloze', topicSession.topic)}
+                        className="text-xs font-medium text-ink-muted hover:text-ink"
+                      >
+                        Switch to Fill in the Blanks →
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={checkingSentence || !userSentence.trim()}
+                        className="h-9 px-4 rounded-lg bg-accent text-accent-contrast text-xs font-semibold hover:opacity-85 disabled:opacity-40 flex items-center gap-1.5"
+                      >
+                        {checkingSentence ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Sparkles className="w-3.5 h-3.5" />
+                        )}
+                        <span>{checkingSentence ? 'Checking...' : 'Check with AI'}</span>
+                      </button>
+                    </div>
+                  </form>
+
+                  {sentenceEval && (
+                    <div
+                      className={`p-4 rounded-xl border space-y-3 ${
+                        sentenceEval.isCorrect
+                          ? 'bg-good/10 border-good/50'
+                          : 'bg-again/10 border-again/40'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`text-xs font-bold px-2.5 py-0.5 rounded-md ${
+                              sentenceEval.isCorrect
+                                ? 'bg-good text-white'
+                                : 'bg-again text-white'
+                            }`}
+                          >
+                            {sentenceEval.isCorrect ? 'Correct!' : 'Needs Polish'}
+                          </span>
+                          <span className="text-xs font-mono font-semibold text-ink">
+                            Score: {sentenceEval.score}/100
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-mono text-ink-muted">
+                          {sentenceEval.aiGenerated ? 'AI Evaluation' : 'Offline Check'}
+                        </span>
+                      </div>
+
+                      <p className="text-xs text-ink leading-relaxed">{sentenceEval.feedback}</p>
+
+                      {sentenceEval.correctedSentence && (
+                        <div className="p-3 rounded-lg bg-surface border border-line flex items-center justify-between gap-3">
+                          <div>
+                            <span className="text-[10px] font-mono uppercase tracking-wider text-ink-muted block">
+                              Suggested / Corrected Sentence
+                            </span>
+                            <p className="text-sm font-medium text-ink mt-0.5">
+                              {sentenceEval.correctedSentence}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => speak(sentenceEval.correctedSentence)}
+                            className="p-2 rounded-lg bg-bg-alt border border-line text-ink-muted hover:text-ink flex-shrink-0"
+                            title="Listen to sentence"
+                          >
+                            <Volume2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
+
+                      {sentenceEval.topicNotes && (
+                        <p className="text-[11px] text-ink-2">
+                          <span className="font-semibold">Topic Note:</span> {sentenceEval.topicNotes}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                /* Fill in the Blanks (Cloze) Mode */
+                (() => {
+                  const items = topicSession.clozeItems || []
+                  const current = items[clozeIdx]
+                  if (!current) {
+                    return (
+                      <p className="text-xs text-ink-muted">
+                        No fill-in-the-blank items were generated. Try clicking &ldquo;Fill in the Blanks&rdquo; again.
+                      </p>
+                    )
+                  }
+                  const chosen = clozeAnswers[clozeIdx]
+                  const isAnswered = Boolean(chosen)
+                  const isRight = chosen === current.answer
+                  const totalCorrect = items.filter((item, idx) => clozeAnswers[idx] === item.answer).length
+                  const answeredCount = Object.keys(clozeAnswers).length
+
+                  return (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-mono text-ink-muted">
+                          Blank {clozeIdx + 1} of {items.length}
+                        </span>
+                        <span className="font-mono font-semibold text-ink">
+                          Score: {totalCorrect}/{answeredCount}
+                        </span>
+                      </div>
+
+                      <div className="p-4 rounded-xl bg-bg-alt border border-line space-y-2">
+                        <p className="text-base font-medium text-ink leading-relaxed">
+                          {current.sentence.split('____').map((part, i, arr) => (
+                            <span key={i}>
+                              {part}
+                              {i < arr.length - 1 && (
+                                <span
+                                  className={`inline-block min-w-[72px] px-2.5 py-0.5 mx-1 rounded-md border text-center font-semibold ${
+                                    !isAnswered
+                                      ? 'border-dashed border-ink-muted text-ink-muted bg-surface'
+                                      : isRight
+                                      ? 'border-good bg-good/15 text-good'
+                                      : 'border-again bg-again/15 text-again'
+                                  }`}
+                                >
+                                  {chosen || '____'}
+                                </span>
+                              )}
+                            </span>
+                          ))}
+                        </p>
+
+                        {current.hint && (
+                          <div>
+                            <button
+                              type="button"
+                              onClick={() => setShowClozeHint((v) => !v)}
+                              className="text-[11px] font-medium text-accent hover:underline"
+                            >
+                              {showClozeHint ? 'Hide hint' : 'Show hint'}
+                            </button>
+                            {showClozeHint && (
+                              <p className="text-xs text-ink-2 mt-1">Hint: {current.hint}</p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        {current.options.map((opt) => {
+                          const selected = chosen === opt
+                          const isAns = opt === current.answer
+                          let cls = 'bg-bg-alt border-line text-ink hover:border-ink-muted'
+                          if (isAnswered) {
+                            if (isAns) cls = 'bg-good/15 border-good text-good font-semibold'
+                            else if (selected) cls = 'bg-again/15 border-again text-again font-semibold'
+                            else cls = 'bg-bg-alt border-line text-ink-muted opacity-60'
+                          }
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              disabled={isAnswered}
+                              onClick={() =>
+                                setClozeAnswers((prev) => ({ ...prev, [clozeIdx]: opt }))
+                              }
+                              className={`p-3 rounded-xl border text-xs text-center transition-colors ${cls}`}
+                            >
+                              {opt}
+                            </button>
+                          )
+                        })}
+                      </div>
+
+                      {isAnswered && (
+                        <div className="p-3.5 rounded-xl bg-bg-alt border border-line space-y-1">
+                          <p className="text-xs font-semibold text-ink">
+                            {isRight ? 'Correct!' : `Answer: ${current.answer}`}
+                          </p>
+                          <p className="text-xs text-ink-2 leading-relaxed">{current.explanation}</p>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={clozeIdx === 0}
+                            onClick={() => {
+                              setClozeIdx((i) => Math.max(0, i - 1))
+                              setShowClozeHint(false)
+                            }}
+                            className="h-8 px-3 rounded-lg bg-bg-alt border border-line text-xs font-medium text-ink disabled:opacity-40"
+                          >
+                            Previous
+                          </button>
+                          <button
+                            type="button"
+                            disabled={clozeIdx >= items.length - 1}
+                            onClick={() => {
+                              setClozeIdx((i) => Math.min(items.length - 1, i + 1))
+                              setShowClozeHint(false)
+                            }}
+                            className="h-8 px-3 rounded-lg bg-accent text-accent-contrast text-xs font-semibold disabled:opacity-40"
+                          >
+                            Next Blank
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => startTopicPractice('write', topicSession.topic)}
+                            className="text-xs font-medium text-ink-muted hover:text-ink"
+                          >
+                            Switch to Write Sentence
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => startTopicPractice('cloze', topicSession.topic)}
+                            className="h-8 px-3 rounded-lg bg-surface border border-line text-xs font-medium text-ink hover:border-ink-muted"
+                          >
+                            New Questions
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })()
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
 
       {/* Quick Pick from User Library */}
       {libraryWords.length > 0 && (
@@ -608,6 +1128,8 @@ export const GrammarLab: React.FC = () => {
             </div>
           )}
         </div>
+      )}
+        </>
       )}
     </div>
   )

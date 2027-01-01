@@ -46,9 +46,6 @@ export const Stats: React.FC = () => {
       if (window.api?.getDimensionStats) {
         window.api.getDimensionStats().then(setDimensions).catch(() => {})
       }
-      if (window.api?.getDailyActivity) {
-        window.api.getDailyActivity(rangeDays).then(setRangeActivity).catch(() => {})
-      }
     }
     refreshAnalytics()
     const onVisible = () => {
@@ -64,7 +61,7 @@ export const Stats: React.FC = () => {
       document.removeEventListener('visibilitychange', onVisible)
       window.clearInterval(timer)
     }
-  }, [rangeDays, workspaceVersion])
+  }, [workspaceVersion])
 
   const handleExportReport = () => {
     const payload = {
@@ -104,7 +101,7 @@ export const Stats: React.FC = () => {
     if (window.api?.getDailyActivity) {
       window.api.getDailyActivity(rangeDays).then(setRangeActivity).catch(() => {})
     }
-  }, [rangeDays])
+  }, [rangeDays, workspaceVersion])
 
   const activeWindowData = rangeActivity.length > 0 ? rangeActivity : dailyActivity
 

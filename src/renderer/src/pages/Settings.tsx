@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, lazy, Suspense } from 'react'
 import { createPortal } from 'react-dom'
 import {
   Download,
@@ -29,8 +29,14 @@ import {
   ExternalLink,
   AlertTriangle,
   RotateCcw,
-  X
+  X,
+  QrCode
 } from 'lucide-react'
+import { isDesktopElectron } from '../mobile/platform'
+
+const QrSyncScannerModal = lazy(() =>
+  import('../components/QrSyncScannerModal').then((m) => ({ default: m.QrSyncScannerModal }))
+)
 import { ConnectivityCheckResult, LocalSyncServerStatus } from '../../../shared/types'
 import { resolveLanguageOption, SUPPORTED_LANGUAGES } from '../../../shared/languages'
 import { getNeuralVoicesForLang } from '../../../shared/voices'
@@ -104,12 +110,38 @@ export const Settings: React.FC = () => {
   const [lanUrlDraft, setLanUrlDraft] = useState(() => localStorage.getItem('lexilearn_sync_url') || '')
   const [lanPinDraft, setLanPinDraft] = useState('')
   const [syncNotice, setSyncNotice] = useState<{ text: string; ok: boolean } | null>(null)
+  const [syncQrDataUrl, setSyncQrDataUrl] = useState<string>('')
+  const [selectedQrUrl, setSelectedQrUrl] = useState<string>('')
+  const [qrScannerOpen, setQrScannerOpen] = useState(false)
 
   useEffect(() => {
     if (isDesktop && window.api?.getLocalSyncServerStatus) {
       window.api.getLocalSyncServerStatus().then(setSyncServerStatus).catch(() => {})
     }
   }, [isDesktop])
+
+  useEffect(() => {
+    if (!isDesktop || !syncServerStatus?.running || !syncServerStatus.urls.length) {
+      setSyncQrDataUrl('')
+      return
+    }
+    const targetUrl =
+      selectedQrUrl && syncServerStatus.urls.includes(selectedQrUrl)
+        ? selectedQrUrl
+        : syncServerStatus.urls[0]
+    if (targetUrl !== selectedQrUrl) setSelectedQrUrl(targetUrl)
+
+    const payload = JSON.stringify({
+      type: 'folio-sync',
+      url: targetUrl,
+      urls: syncServerStatus.urls,
+      pin: syncServerStatus.pin
+    })
+    import('qrcode')
+      .then((QRCode) => QRCode.default.toDataURL(payload, { width: 220, margin: 1 }))
+      .then(setSyncQrDataUrl)
+      .catch(() => setSyncQrDataUrl(''))
+  }, [isDesktop, syncServerStatus, selectedQrUrl])
 
   const handleToggleSyncServer = async () => {
     if (!window.api) return
@@ -127,28 +159,45 @@ export const Settings: React.FC = () => {
     }
   }
 
-  const handleMobileLanSync = async () => {
-    if (!window.api?.syncWithDesktopLan || !lanUrlDraft.trim() || !lanPinDraft.trim()) return
+  const runLanSync = async (candidateUrls: string[], pin: string) => {
+    if (!window.api?.syncWithDesktopLan || candidateUrls.length === 0 || !pin.trim()) return
     setSyncBusy(true)
     setSyncNotice(null)
     try {
-      localStorage.setItem('lexilearn_sync_url', lanUrlDraft.trim())
-      const res = await window.api.syncWithDesktopLan(lanUrlDraft.trim(), lanPinDraft.trim())
-      await Promise.all([
-        searchLibrary('', 'ALL', 'ALL', 'ALL', 'ALL'),
-        loadDueReviews(),
-        loadTodayWords(),
-        loadStats()
-      ])
-      setSyncNotice({
-        text: `Synced! +${res.addedWords} new words, ${res.updatedWords} merged, +${res.mergedChapters} chapters.`,
-        ok: true
-      })
+      let lastErr: any = null
+      for (const candidate of candidateUrls) {
+        try {
+          localStorage.setItem('lexilearn_sync_url', candidate.trim())
+          const res = await window.api.syncWithDesktopLan(candidate.trim(), pin.trim())
+          await Promise.all([
+            searchLibrary('', 'ALL', 'ALL', 'ALL', 'ALL'),
+            loadDueReviews(),
+            loadTodayWords(),
+            loadStats()
+          ])
+          setSyncNotice({
+            text: `Synced! +${res.addedWords} new words, ${res.updatedWords} merged, +${res.mergedChapters} chapters.`,
+            ok: true
+          })
+          return
+        } catch (err) {
+          lastErr = err
+        }
+      }
+      throw lastErr || new Error('Could not reach Windows Desktop.')
     } catch (err: any) {
-      setSyncNotice({ text: err?.message || 'Could not reach Windows Desktop. Ensure both devices are on the same Wi-Fi.', ok: false })
+      setSyncNotice({
+        text: err?.message || 'Could not reach Windows Desktop. Ensure both devices are on the same Wi-Fi.',
+        ok: false
+      })
     } finally {
       setSyncBusy(false)
     }
+  }
+
+  const handleMobileLanSync = async () => {
+    if (!lanUrlDraft.trim() || !lanPinDraft.trim()) return
+    await runLanSync([lanUrlDraft.trim()], lanPinDraft.trim())
   }
 
   const handleExportSyncFile = async () => {
@@ -348,7 +397,12 @@ export const Settings: React.FC = () => {
     if (!file) return
     try {
       const isApkg = file.name.toLowerCase().endsWith('.apkg')
-      if (isApkg && window.api?.importApkg) {
+      if (isApkg) {
+        if (!window.api?.importApkg) {
+          showMsg('Binary .apkg import is currently supported on Desktop. Please import .txt or .tsv Anki exports on mobile.', 'error')
+          e.target.value = ''
+          return
+        }
         const buf = await file.arrayBuffer()
         let binary = ''
         const bytes = new Uint8Array(buf)
@@ -1065,46 +1119,77 @@ export const Settings: React.FC = () => {
           </div>
 
           {isDesktop && syncServerStatus?.running && (
-            <div className="p-4 rounded-xl bg-bg-alt border border-line space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-ink-muted block">
-                    Enter this URL on your Android app (same Wi-Fi)
-                  </span>
-                  <div className="flex flex-wrap gap-2 mt-1">
-                    {syncServerStatus.urls.length > 0 ? (
-                      syncServerStatus.urls.map((u) => (
-                        <code key={u} className="text-xs font-mono font-bold text-ink bg-surface px-2.5 py-1 rounded border border-line select-all">
-                          {u}
-                        </code>
-                      ))
-                    ) : (
-                      <span className="text-xs text-ink-muted">No LAN IPv4 detected. Connect to Wi-Fi.</span>
-                    )}
+            <div className="p-4 rounded-xl bg-bg-alt border border-line flex flex-col sm:flex-row items-center sm:items-start justify-between gap-4">
+              <div className="space-y-3 flex-1 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-ink-muted block">
+                      Scan QR on Android or enter URL (same Wi-Fi)
+                    </span>
+                    <div className="flex flex-wrap gap-2 mt-1">
+                      {syncServerStatus.urls.length > 0 ? (
+                        syncServerStatus.urls.map((u) => (
+                          <button
+                            key={u}
+                            type="button"
+                            onClick={() => setSelectedQrUrl(u)}
+                            className={`text-xs font-mono font-bold px-2.5 py-1 rounded border select-all transition-colors ${
+                              (selectedQrUrl || syncServerStatus.urls[0]) === u
+                                ? 'bg-accent text-accent-contrast border-accent'
+                                : 'bg-surface text-ink border-line hover:border-ink/40'
+                            }`}
+                          >
+                            {u}
+                          </button>
+                        ))
+                      ) : (
+                        <span className="text-xs text-ink-muted">No LAN IPv4 detected. Connect to Wi-Fi.</span>
+                      )}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-ink-muted block">
+                      6-Digit Sync PIN
+                    </span>
+                    <code className="text-base font-mono font-bold text-ink bg-surface px-3 py-1 rounded border border-line inline-block mt-1 tracking-widest select-all">
+                      {syncServerStatus.pin}
+                    </code>
                   </div>
                 </div>
-                <div>
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-ink-muted block">
-                    6-Digit Sync PIN
-                  </span>
-                  <code className="text-base font-mono font-bold text-ink bg-surface px-3 py-1 rounded border border-line inline-block mt-1 tracking-widest select-all">
-                    {syncServerStatus.pin}
-                  </code>
-                </div>
+                {syncServerStatus.lastSyncAt && (
+                  <p className="text-[11px] font-mono text-ink-muted">
+                    Last synced with {syncServerStatus.lastPeer || 'Android'} at {new Date(syncServerStatus.lastSyncAt).toLocaleTimeString()}
+                  </p>
+                )}
               </div>
-              {syncServerStatus.lastSyncAt && (
-                <p className="text-[11px] font-mono text-ink-muted">
-                  Last synced with {syncServerStatus.lastPeer || 'Android'} at {new Date(syncServerStatus.lastSyncAt).toLocaleTimeString()}
-                </p>
+
+              {syncQrDataUrl && (
+                <div className="flex flex-col items-center gap-1.5 p-2.5 rounded-xl bg-white border border-line shadow-sm flex-shrink-0">
+                  <img src={syncQrDataUrl} alt="Wi-Fi Sync QR Code" className="w-36 h-36 rounded" />
+                  <span className="text-[10px] font-mono font-semibold text-neutral-700">
+                    Scan with Folio Android
+                  </span>
+                </div>
               )}
             </div>
           )}
 
           {!isDesktop && (
             <div className="p-4 rounded-xl bg-bg-alt border border-line space-y-3">
-              <span className="text-[11px] font-mono text-ink-muted block">
-                Open LexiLearn on Windows → Settings → Start Wi-Fi Sync Server, then enter the URL &amp; PIN below:
-              </span>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span className="text-[11px] font-mono text-ink-muted block">
+                  Start Wi-Fi Sync Server on Windows, then scan the QR code or enter URL &amp; PIN:
+                </span>
+                <button
+                  type="button"
+                  disabled={syncBusy}
+                  onClick={() => setQrScannerOpen(true)}
+                  className="px-3.5 py-2 rounded-xl bg-accent text-accent-contrast text-xs font-semibold flex items-center justify-center gap-2 shrink-0 hover:opacity-90 active:scale-95 transition-all"
+                >
+                  <QrCode className="w-4 h-4" />
+                  <span>Scan Desktop QR</span>
+                </button>
+              </div>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
@@ -1126,13 +1211,27 @@ export const Settings: React.FC = () => {
                   type="button"
                   disabled={syncBusy || !lanUrlDraft.trim() || !lanPinDraft.trim()}
                   onClick={handleMobileLanSync}
-                  className="px-4 py-2 rounded-lg bg-accent text-accent-contrast text-xs font-semibold hover:opacity-90 disabled:opacity-40 flex items-center justify-center gap-2 shrink-0"
+                  className="px-4 py-2 rounded-lg border border-line bg-surface text-ink text-xs font-semibold hover:bg-bg-alt disabled:opacity-40 flex items-center justify-center gap-2 shrink-0"
                 >
                   {syncBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
                   <span>Sync with Windows</span>
                 </button>
               </div>
             </div>
+          )}
+
+          {qrScannerOpen && (
+            <Suspense fallback={null}>
+              <QrSyncScannerModal
+                isOpen={qrScannerOpen}
+                onClose={() => setQrScannerOpen(false)}
+                onDetected={({ url, urls, pin }) => {
+                  setLanUrlDraft(url)
+                  setLanPinDraft(pin)
+                  runLanSync(urls.length > 0 ? urls : [url], pin)
+                }}
+              />
+            </Suspense>
           )}
 
           {/* Offline File Sync (USB / Nearby Share) */}

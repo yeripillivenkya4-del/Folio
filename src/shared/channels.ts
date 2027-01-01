@@ -177,5 +177,9 @@ export const CH = {
   // Adaptive AI Micro-Podcast & Listening Lab
   PODCAST_GENERATE: 'podcast:generate',
   PODCAST_LIST: 'podcast:list',
-  PODCAST_DELETE: 'podcast:delete'
+  PODCAST_DELETE: 'podcast:delete',
+
+  // AI Grammar Topic Practice
+  GRAMMAR_TOPIC_GENERATE: 'grammar:topic-generate',
+  GRAMMAR_TOPIC_CHECK: 'grammar:topic-check'
 } as const

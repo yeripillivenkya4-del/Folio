@@ -120,6 +120,8 @@ export const Review: React.FC = () => {
     loadLeeches(minLapses, maxEase)
   }, [minLapses, maxEase])
 
+  const [randomSeed] = useState(() => Math.random())
+
   const queue = useMemo(() => {
     let list = [...dueReviews]
     if (dueLevel !== 'ALL') {
@@ -131,18 +133,24 @@ export const Review: React.FC = () => {
     if (dueSort === 'hardest') {
       list.sort((a, b) => (a.ease_factor ?? 2.5) - (b.ease_factor ?? 2.5))
     } else if (dueSort === 'random') {
-      list.sort(() => Math.random() - 0.5)
+      // Deterministic per-session order so removing a reviewed card doesn't reshuffle remaining cards
+      list.sort((a, b) => {
+        const ha = Math.sin(a.id * 12.9898 + randomSeed * 78.233) * 43758.5453
+        const hb = Math.sin(b.id * 12.9898 + randomSeed * 78.233) * 43758.5453
+        return (ha - Math.floor(ha)) - (hb - Math.floor(hb))
+      })
     }
     return dueCap > 0 ? list.slice(0, dueCap) : list
-  }, [dueReviews, dueLevel, dueChapter, dueSort, dueCap])
+  }, [dueReviews, dueLevel, dueChapter, dueSort, dueCap, randomSeed])
 
   useEffect(() => {
     setIndex(0)
     setCompleted(false)
-  }, [dueLevel, dueChapter, dueSort, dueCap, dueReviews.length])
+  }, [dueLevel, dueChapter, dueSort, dueCap])
 
   const handleRate = async (quality: number) => {
     if (!queue[index]) return
+    const wasLastCard = queue.length <= 1
 
     setSessionReviewed((r) => r + 1)
     if (quality >= 3) setSessionPassed((p) => p + 1)
@@ -150,12 +158,12 @@ export const Review: React.FC = () => {
     await submitReview(queue[index].id, quality, 'flashcard')
     await loadLeeches(minLapses, maxEase)
 
-    if (index + 1 < queue.length) {
-      setIndex((prev) => prev + 1)
-    } else {
+    if (wasLastCard) {
       setCompleted(true)
       celebrateCompletion()
       loadStats()
+    } else {
+      setIndex((prev) => Math.min(prev, queue.length - 2))
     }
   }
 

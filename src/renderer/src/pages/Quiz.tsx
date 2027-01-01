@@ -171,19 +171,27 @@ export const Quiz: React.FC = () => {
       return
     }
     const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          setIsCorrect(false)
-          setIsAnswerChecked(true)
-          setMissedQuestions((m) => (m.some((q) => q.id === currentQ.id) ? m : [...m, currentQ]))
-          submitReview(currentQ.wordId, 1, 'quiz')
-          return 0
-        }
-        return prev - 1
-      })
+      setTimeLeft((prev) => Math.max(0, prev - 1))
     }, 1000)
     return () => clearInterval(timer)
   }, [secondsPerQuestion, currentQ?.id, isAnswerChecked, quizFinished, activeTab])
+
+  useEffect(() => {
+    if (
+      secondsPerQuestion <= 0 ||
+      timeLeft !== 0 ||
+      !currentQ ||
+      isAnswerChecked ||
+      quizFinished ||
+      activeTab !== 'standard'
+    ) {
+      return
+    }
+    setIsCorrect(false)
+    setIsAnswerChecked(true)
+    setMissedQuestions((m) => (m.some((q) => q.id === currentQ.id) ? m : [...m, currentQ]))
+    submitReview(currentQ.wordId, 1, 'quiz')
+  }, [timeLeft, secondsPerQuestion, currentQ, isAnswerChecked, quizFinished, activeTab, submitReview])
 
   const handleSelectOption = (optionId: number) => {
     if (isAnswerChecked || !currentQ) return

@@ -27,7 +27,7 @@ import {
   scanPdfBufferForVocabulary,
   pickAndScanBookFile
 } from '../services/bookScannerService'
-import { analyzeWordGrammar } from '../services/grammarService'
+import { analyzeWordGrammar, generateTopicPractice, checkTopicSentence } from '../services/grammarService'
 import {
   listTutorSessions,
   createTutorSession,
@@ -416,6 +416,23 @@ export function registerWordHandlers(): void {
     CH.GRAMMAR_ANALYZE,
     async (_event, word: string, options?: { language?: string; includeAi?: boolean }) => {
       return analyzeWordGrammar(word, options)
+    }
+  )
+
+  ipcMain.handle(
+    CH.GRAMMAR_TOPIC_GENERATE,
+    async (_event, options: { topic: string; mode: 'write' | 'cloze'; language?: string }) => {
+      return generateTopicPractice(options)
+    }
+  )
+
+  ipcMain.handle(
+    CH.GRAMMAR_TOPIC_CHECK,
+    async (
+      _event,
+      options: { topic: string; prompt?: string; userSentence: string; language?: string }
+    ) => {
+      return checkTopicSentence(options)
     }
   )
 

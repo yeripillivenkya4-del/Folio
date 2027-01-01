@@ -687,3 +687,34 @@ export interface PodcastEpisode {
   aiGenerated: boolean
   createdAt: string
 }
+
+// ==========================================
+// AI Grammar Topic Practice (Write & Cloze)
+// ==========================================
+
+export interface TopicClozeItem {
+  sentence: string
+  answer: string
+  options: string[]
+  hint?: string
+  explanation: string
+}
+
+export interface TopicPracticeSession {
+  topic: string
+  mode: 'write' | 'cloze'
+  quickTip: string
+  writePrompt?: string
+  writeExample?: string
+  clozeItems?: TopicClozeItem[]
+  aiGenerated: boolean
+}
+
+export interface TopicSentenceEvaluation {
+  isCorrect: boolean
+  score: number
+  feedback: string
+  correctedSentence: string
+  topicNotes: string
+  aiGenerated: boolean
+}

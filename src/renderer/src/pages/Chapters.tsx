@@ -143,18 +143,11 @@ export const Chapters: React.FC = () => {
     setChapterWords([])
     setStudying(false)
     setBookFilter('ALL')
-    loadData('ALL')
   }, [workspaceVersion])
 
   useEffect(() => {
     loadData(rootChapterFilter)
-  }, [rootChapterFilter])
-
-  useEffect(() => {
-    if (activeTab === 'roots') {
-      loadData(rootChapterFilter)
-    }
-  }, [activeTab])
+  }, [workspaceVersion, rootChapterFilter, activeTab])
 
   const uniqueBooks = useMemo(() => {
     const set = new Set<string>()

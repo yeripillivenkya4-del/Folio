@@ -49,10 +49,13 @@ export const DailyWords: React.FC = () => {
   const [viewMode, setViewMode] = useState<'card' | 'list'>('card')
   const [isCompleted, setIsCompleted] = useState(false)
   const [showMobileFilters, setShowMobileFilters] = useState(false)
+  const [initialized, setInitialized] = useState(false)
 
   useEffect(() => {
+    let active = true
     const init = async () => {
       await loadSettings()
+      if (!active) return
       if (window.api?.getChapters) {
         window.api.getChapters().then(setChaptersList).catch(() => {})
       }
@@ -67,15 +70,12 @@ export const DailyWords: React.FC = () => {
       setLevelOverride(initLevel)
       setBatchLimit(initGoal)
       setAutoPlayOverride(current.enableAudioAutoplay)
-      loadTodayWords(initGoal, initLevel, 'ALL', 'ALL')
-      if (window.api?.searchWords) {
-        window.api
-          .searchWords('', initLevel, 'ALL', 'ALL', 'ALL')
-          .then((rows) => setMatchingTotalCount(rows.length))
-          .catch(() => setMatchingTotalCount(0))
-      }
+      setInitialized(true)
     }
     init()
+    return () => {
+      active = false
+    }
   }, [workspaceVersion])
 
   useEffect(() => {
@@ -85,6 +85,7 @@ export const DailyWords: React.FC = () => {
   }, [settings.selectedLevel])
 
   useEffect(() => {
+    if (!initialized) return
     loadTodayWords(batchLimit, levelOverride, chapterFilter, packFilter)
     if (window.api?.searchWords) {
       window.api
@@ -95,10 +96,18 @@ export const DailyWords: React.FC = () => {
     setCurrentIndex(0)
     setIsCompleted(false)
     setLiveFetchError(null)
-  }, [batchLimit, levelOverride, chapterFilter, packFilter])
+  }, [initialized, batchLimit, levelOverride, chapterFilter, packFilter, workspaceVersion])
 
   useEffect(() => {
-    setDisplayWords(todayWords)
+    setDisplayWords((prev) => {
+      if (prev.length === todayWords.length && prev.length > 0) {
+        const byId = new Map(todayWords.map((w) => [w.id, w]))
+        if (prev.every((w) => byId.has(w.id))) {
+          return prev.map((w) => byId.get(w.id)!)
+        }
+      }
+      return todayWords
+    })
   }, [todayWords])
 
   const handleShuffle = () => {

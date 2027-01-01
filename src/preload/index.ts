@@ -222,6 +222,14 @@ const api = {
   // Grammar & Inflection Explorer
   analyzeWordGrammar: (word: string, options?: { language?: string; includeAi?: boolean }) =>
     ipcRenderer.invoke(CH.GRAMMAR_ANALYZE, word, options),
+  generateTopicPractice: (options: { topic: string; mode: 'write' | 'cloze'; language?: string }) =>
+    ipcRenderer.invoke(CH.GRAMMAR_TOPIC_GENERATE, options),
+  checkTopicSentence: (options: {
+    topic: string
+    prompt?: string
+    userSentence: string
+    language?: string
+  }) => ipcRenderer.invoke(CH.GRAMMAR_TOPIC_CHECK, options),
 
   // AI Conversation & Roleplay Tutor
   listTutorSessions: () => ipcRenderer.invoke(CH.TUTOR_SESSIONS_LIST),
